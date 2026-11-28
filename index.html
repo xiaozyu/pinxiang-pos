@@ -56,7 +56,7 @@ h2 small{font-size:14px;font-weight:700;color:var(--mute)}
 .btn.red{background:var(--red);color:#fff}
 .btn.line{background:transparent;border:2px solid var(--line)}
 .btn.sm{min-height:38px;font-size:15px;padding:0 10px}
-.btn.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.arm{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
 .note{background:var(--redk);border-radius:10px;padding:6px 12px;font-weight:700}
 .warn{background:var(--redk);border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px;margin:8px 0}
 .ok{background:var(--grnk);color:var(--grn);border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px;margin:8px 0}
@@ -102,6 +102,12 @@ main.order #vOrder,main.queue #vQueue,main.report #vReport,main.set #vSet{displa
 .qty .sp{width:auto!important;padding:0 10px;font-size:15px!important;background:transparent!important;border:2px solid var(--line);margin-right:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:42px;padding:0 12px;font-size:16px;background:#fff;border:2px solid var(--line);font-weight:700}
+.optq{background:var(--yel);border-radius:14px;padding:10px 12px;margin-top:8px}.optq .lbl{color:var(--ink);font-size:16px}
+.chips button.dark{background:var(--ink);color:var(--yel);border-color:var(--ink)}.chips button.line{background:transparent}
+.chips button small{font-size:13px;opacity:.75;margin-left:2px}
+.editb{display:flex;align-items:center;gap:8px}.editb span{flex:1}
+.dlink{background:none;color:var(--mute);font-size:13px;font-weight:500;text-decoration:underline;min-height:34px;padding:0 4px}
+.dlink.arm{background:var(--red)!important;color:#fff!important;text-decoration:none;border-radius:8px;padding:0 10px;font-weight:700}
 .chips .addS{border-style:dashed;color:var(--red);background:transparent}
 .chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .acts{display:flex;gap:8px}
@@ -120,6 +126,7 @@ main.order #vOrder,main.queue #vQueue,main.report #vReport,main.set #vSet{displa
 .tkh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .no{font-size:30px;font-weight:900;line-height:1}.who{font-size:24px;font-weight:900;background:var(--ink);color:var(--yel);border-radius:10px;padding:2px 14px;line-height:1.3}
 .tagb{display:inline-block;font-weight:900;background:var(--yel);border:2px solid var(--ink);border-radius:8px;padding:0 8px;color:var(--ink)}
+.when small{font-size:14px;font-weight:700;margin-left:2px}
 .when{margin-left:auto;font-weight:900;font-size:18px;padding:3px 10px;border-radius:8px;background:var(--line);white-space:nowrap}
 .its{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .its li{display:flex;justify-content:space-between;gap:10px;font-size:20px;font-weight:700;border-bottom:1px dotted var(--line);padding:3px 0}
@@ -219,18 +226,19 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
   <section id="vOrder">
     <div class="pane" id="menu"></div>
     <div class="cart" id="cart">
-      <div class="note" id="editBar" hidden></div>
+      <div class="note editb" id="editBar" hidden><span id="editTxt"></span><button class="dlink" id="delOrder">刪除這單</button></div>
       <div class="chead"><span id="sumtxt">還沒點</span><span class="total" id="sum"></span><button class="btn sm line sumbar" id="sumbar">時間・客人 <i>▲</i></button></div>
       <div class="lines" id="lines"></div>
       <div class="cbody">
         <div id="seasonBox" hidden><p class="lbl" id="seasonLbl">調味</p><div class="chips"><span id="season" style="display:contents"></span><button class="addS" id="addSBtn" aria-label="新增常用選項">＋ 新增</button></div>
-          <div class="acts" id="addSForm" hidden style="margin-top:8px"><input id="addSIn" placeholder="例如 辣、不要蔥、加蛋" maxlength="10" autocomplete="off"><button class="btn dark" id="addSOk">加入</button><button class="btn line" id="addSX" aria-label="取消">✕</button></div></div>
+          <div class="acts" id="addSForm" hidden style="margin-top:8px;flex-wrap:wrap"><input id="addSIn" placeholder="例如 辣、不要蔥" maxlength="10" autocomplete="off" style="flex:2 1 9em"><input id="addSP" type="number" inputmode="numeric" min="0" placeholder="加價（免費留空）" style="flex:1 1 7em"><button class="btn dark" id="addSOk">加入</button><button class="btn line" id="addSX" aria-label="取消">✕</button></div>
+          <div id="optQty" class="optq" hidden></div></div>
         <div><p class="lbl">什麼時候來拿</p><div class="chips"><span id="pick" style="display:contents"></span><button class="addS" id="addPBtn">＋ 新增</button></div>
           <div class="acts" id="addPForm" hidden style="margin-top:8px;flex-wrap:wrap">
             <input id="addPMin" type="number" inputmode="numeric" min="1" max="600" placeholder="幾分鐘後" style="flex:1 1 7em"><button class="btn dark" id="addPOk">加入常用</button>
-            <input id="addPTime" type="time" aria-label="指定幾點來拿" style="flex:1 1 8em"><button class="btn" id="addPAt">這單用這個時間</button>
-            <button class="btn line" id="addPX" aria-label="取消">✕</button></div></div>
-        <label class="f">客人（會大大顯示在單子上）<input id="tag" style="border-color:var(--ink);background:#fffbe6;font-weight:700" autocomplete="off" placeholder="姓氏或電話末三碼，例如 王 / 528"></label>
+            <button class="btn line" id="addPX" aria-label="取消">✕</button></div>
+          <div class="acts" id="atForm" hidden style="margin-top:8px"><label class="f" style="flex:1">客人幾點來拿<input id="addPTime" type="time"></label><button class="btn dark" id="addPAt" style="align-self:end">確定</button><button class="btn line" id="atX" aria-label="取消" style="align-self:end">✕</button></div></div>
+        <label class="f">客人（會大大顯示在單子上）<input id="tag" list="tagList" style="border-color:var(--ink);background:#fffbe6;font-weight:700" autocomplete="off" placeholder="姓氏或電話末三碼，例如 王 / 528"></label>
         <label class="f">備註<input id="note" autocomplete="off" placeholder="例如 不要蔥、湯分開裝"></label>
       </div>
       <div class="acts"><button class="btn line" id="clear">清空</button><button class="send" id="send" disabled>送出</button></div>
@@ -282,8 +290,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
         <h2>來拿時間選項 <small>點餐時的快捷按鈕</small></h2>
         <div class="chips" id="pickEdit"></div>
         <h2 class="sec">調味・加料選項 <small>點單時可以點選</small></h2>
-        <div class="chips" id="seasonEdit"></div>
-        <div class="acts" style="margin-top:8px"><input id="newSeason" placeholder="新增，例如 蒜泥"><button class="btn" id="addSeason">加入</button></div>
+        <div id="seasonEdit"></div>
+        <div class="acts" style="margin-top:8px;flex-wrap:wrap"><input id="newSeason" placeholder="新增，例如 蒜泥" style="flex:2 1 9em"><input id="newSeasonP" type="number" inputmode="numeric" min="0" placeholder="加價（免費留空）" style="flex:1 1 7em"><button class="btn" id="addSeason">加入</button></div>
       </div>
       <div class="pane">
         <h2>每月固定開銷 <small>報表用來算「真正賺多少」</small></h2>
@@ -300,7 +308,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
     </div>
   </section>
 </main>
-<datalist id="matList"></datalist>
+<datalist id="matList"></datalist><datalist id="tagList"></datalist>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -318,9 +326,9 @@ const RAW=[
  ['飲料',[['紅茶 小',10,U('紅茶',1)],['紅茶 大',20,U('紅茶',2)],['冬瓜茶 小',10,U('冬瓜茶',1)],['冬瓜茶 大',20,U('冬瓜茶',2)]]]
 ];
 const DEFAULT={cats:RAW.map(([name,items],ci)=>({id:'c'+ci,name,items:items.map(([n,p,uses],ii)=>({id:'d'+ci+'_'+ii,n,p,c:0,uses,off:false}))})),
-  season:['胡椒','海苔','梅粉','咖哩','辣椒粉','醬油膏','甜辣醬'],fixed:[{n:'房租',m:0},{n:'水電瓦斯',m:0},{n:'人事',m:0}],picks:[10,15,20,30,45,60],updatedAt:0};
+  season:['胡椒','海苔','梅粉','咖哩','辣椒粉','醬油膏','甜辣醬'].map(n=>({n,p:0})).concat([{n:'加蛋',p:10},{n:'加起司',p:10}]),fixed:[{n:'房租',m:0},{n:'水電瓦斯',m:0},{n:'人事',m:0}],picks:[10,15,20,30,45,60],updatedAt:0};
 const minLbl=m=>m<60?m+'分後':(m%60?Math.floor(m/60)+'小時'+(m%60)+'分後':(m/60)+'小時後');
-const picksList=()=>[[0,'現場等'],...[...S.menu.picks].sort((a,b)=>a-b).map(m=>[m,minLbl(m)])];
+const picksList=()=>[[0,'現場等'],[-2,S.pick===-2&&S.pickAbs?hm(S.pickAbs)+' 來拿':'幾點來拿'],...[...S.menu.picks].sort((a,b)=>a-b).map(m=>[m,minLbl(m)])];
 
 /* ================= 工具 ================= */
 const $=id=>document.getElementById(id);
@@ -358,12 +366,16 @@ let BYID={},BYNAME={},CATOF={};
 function fixMenu(m){ // 舊版資料轉換
   m.cats=(m.cats||[]).map((c,ci)=>({id:c.id||'c'+ci+uid(),name:c.name||'未命名',items:(c.items||[]).map(i=>({id:i.id||'i'+uid(),n:i.n,p:num(i.p),c:num(i.c),off:!!i.off,
     uses:Array.isArray(i.uses)?i.uses:(num(i.sh)?[{n:'餅皮',q:num(i.sh)}]:[])}))}));
-  m.season=Array.isArray(m.season)?m.season:[];m.picks=Array.isArray(m.picks)?m.picks.filter(x=>num(x)>0).map(num):[10,15,20,30,45,60];m.fixed=Array.isArray(m.fixed)?m.fixed:[];return m;
+  m.season=(Array.isArray(m.season)?m.season:[]).map(s=>typeof s==='string'?{n:s,p:0}:{n:String(s.n||''),p:num(s.p)}).filter(s=>s.n);m.picks=Array.isArray(m.picks)?m.picks.filter(x=>num(x)>0).map(num):[10,15,20,30,45,60];m.fixed=Array.isArray(m.fixed)?m.fixed:[];return m;
 }
 function indexMenu(){BYID={};BYNAME={};CATOF={};const mats=new Set();
   for(const c of S.menu.cats)for(const i of c.items){BYID[i.id]=i;BYNAME[i.n]=i;CATOF[i.n]=c.name;for(const u of i.uses)mats.add(u.n)}
   $('matList').innerHTML=[...mats].map(m=>`<option value="${esc(m)}">`).join('');
 }
+const optP=n=>num(S.menu.season.find(s=>s.n===n)?.p);
+const optLbl=s=>esc(s.n)+(s.p?` <small>+${s.p}</small>`:'');
+const calcA=l=>{l.a=(l.s||[]).reduce((t,n)=>t+optP(n),0)};
+const unitP=i=>num(i.p)+num(i.a);
 const costOf=i=>i.c!=null?num(i.c):num(BYNAME[i.n]?.c);
 const usesOf=i=>BYNAME[i.n]?.uses||(num(i.sh)?[{n:'餅皮',q:num(i.sh)}]:[]);
 function matTotals(orders){const m={},rest={};
@@ -374,21 +386,24 @@ function matTotals(orders){const m={},rest={};
 
 /* 訂單存精簡格式：空欄位不存，一張約 150～300 bytes */
 function pack(o){const r={id:o.id,no:o.no,day:o.day,at:o.at,st:o.st,u:Date.now(),
-  it:o.it.map(i=>{const x={n:i.n,p:i.p,q:i.q};if(i.c)x.c=i.c;if(i.s&&i.s.length)x.s=i.s;return x})};
+  it:o.it.map(i=>{const x={n:i.n,p:i.p,q:i.q};if(i.a)x.a=i.a;if(i.c)x.c=i.c;if(i.s&&i.s.length)x.s=i.s;return x})};
   for(const k of ['pk','tag','note','ed','rd'])if(o[k])r[k]=o[k];return r}
 function unpack(r){ // 也相容上一版格式
   if(r.it)return {...r,items:r.it,status:r.st};
   return {...r,it:r.items||[],items:r.items||[],st:r.status,pk:r.pickAt,ed:r.editedAt,rd:r.readyAt};
 }
-async function loadToday(){S.day=today();S.orders=(await DB.day(S.day,S.day)).map(unpack);render()}
+async function loadToday(){S.day=today();S.orders=(await DB.day(S.day,S.day)).map(unpack);render();loadTags()}
+async function loadTags(){try{const from=ds(new Date(Date.now()-30*864e5));const l=await DB.day(from,S.day);const c={};for(const o of l)if(o.tag)c[o.tag]=(c[o.tag]||0)+1;
+  $('tagList').innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,40).map(([t])=>`<option value="${esc(t)}">`).join('')}catch(e){}}
 async function saveOrder(o){const p=pack(o);await DB.put(p);const u=unpack(p);const i=S.orders.findIndex(x=>x.id===o.id);if(i<0)S.orders.push(u);else S.orders[i]=u;render()}
 async function patchOrder(id,p){const o=S.orders.find(x=>x.id===id);if(o)await saveOrder({...o,...p})}
 
 /* ================= 點餐 ================= */
+function renderSeasonChips(){$('season').innerHTML=S.menu.season.map(s=>`<button data-s="${esc(s.n)}">${optLbl(s)}</button>`).join('')}
 function renderMenu(){
   $('menu').innerHTML=S.menu.cats.map(c=>{const its=c.items.filter(i=>!i.off&&i.n);if(!its.length)return '';
     return `<div class="cat"><h3>${esc(c.name)}</h3><div class="grid">${its.map(i=>`<button class="item" data-id="${esc(i.id)}"><b>${esc(i.n)}</b><span>$${esc(i.p)}</span></button>`).join('')}</div></div>`}).join('')||'<div class="empty">菜單是空的，到「設定」新增</div>';
-  $('season').innerHTML=S.menu.season.map(s=>`<button data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  renderSeasonChips();
   renderCart();
 }
 $('menu').addEventListener('click',e=>{
@@ -415,8 +430,6 @@ $('lines').addEventListener('click',e=>{
   const row=e.target.closest('.line');if(!row)return;const i=+row.dataset.i;const a=e.target.dataset.a;
   if(a==='+')S.cart[i].q++;
   else if(a==='-'){S.cart[i].q--;if(S.cart[i].q<=0){S.cart.splice(i,1);S.sel=-1;renderCart();return}}
-  else if(a==='split'){if(S.cart[i].q<2)return;clearFresh();S.cart[i].q--;S.cart.splice(i+1,0,{...S.cart[i],q:1,s:[...S.cart[i].s],fresh:true});S.sel=i+1;
-    if(S.menu.season.length)$('cart').classList.add('open');renderCart();toast('拆出 1 份，選它要加什麼');return}
   if(S.sel!==i)clearFresh();
   S.sel=i;if(!a)$('cart').classList.add('open');renderCart();
 });
@@ -424,20 +437,44 @@ $('lines').addEventListener('focusin',e=>{if(e.target.dataset.qi!=null)setTimeou
 $('lines').addEventListener('change',e=>{const k=e.target.dataset.qi;if(k==null)return;const i=+k;const v=Math.max(0,Math.min(999,Math.round(num(e.target.value))));
   if(v===0){S.cart.splice(i,1);S.sel=-1}else{S.cart[i].q=v;S.sel=i}renderCart()});
 $('lines').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.qi!=null)e.target.blur()});
-$('season').addEventListener('click',e=>{const s=e.target.dataset.s;const l=S.cart[S.sel];if(!s||!l)return;l.s=l.s.includes(s)?l.s.filter(x=>x!==s):[...l.s,s];delete l.fresh;renderCart()});
-$('addSBtn').addEventListener('click',()=>{$('addSForm').hidden=false;$('addSBtn').hidden=true;$('addSIn').value='';$('addSIn').focus()});
+function applyOpt(l,s,k){ // 把選項 s 加到 l 其中 k 份；k>=l.q 代表全部
+  if(k>=l.q){l.s=[...l.s,s];calcA(l);return}
+  l.q-=k;const nl={...l,q:k,s:[...l.s,s]};calcA(nl);const i=S.cart.indexOf(l);S.cart.splice(i+1,0,nl);
+  S.sel=S.cart.indexOf(l); // 選取留在「還沒加」的那幾份，方便接著選下一個
+}
+function showOptQty(l,s){
+  const box=$('optQty');const ks=[];for(let k=1;k<l.q&&k<=5;k++)ks.push(k);
+  box.innerHTML=`<p class="lbl">「${esc(s)}」要加在幾份？（這行共 ${l.q} 份）</p><div class="chips">${ks.map(k=>`<button data-k="${k}">${k} 份</button>`).join('')}${l.q>6?`<input id="optK" type="number" inputmode="numeric" min="1" max="${l.q}" placeholder="其他" style="width:6em;min-height:42px">`:''}<button data-k="${l.q}" class="dark">全部 ${l.q} 份</button><button data-k="0" class="line">取消</button></div>`;
+  box.hidden=false;box.dataset.s=s;padCart();
+}
+$('optQty').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k==null)return;const box=$('optQty');box.hidden=true;
+  const l=S.cart[S.sel];if(+k>0&&l)applyOpt(l,box.dataset.s,+k);renderCart()});
+$('optQty').addEventListener('change',e=>{if(e.target.id!=='optK')return;const l=S.cart[S.sel];const k=Math.round(num(e.target.value));$('optQty').hidden=true;if(l&&k>0)applyOpt(l,$('optQty').dataset.s,Math.min(k,l.q));renderCart()});
+$('season').addEventListener('click',e=>{const s=e.target.closest('button')?.dataset.s;const l=S.cart[S.sel];if(!s||!l)return;
+  if(l.s.includes(s)){l.s=l.s.filter(x=>x!==s);calcA(l);$('optQty').hidden=true;renderCart();return}
+  if(l.q>1){showOptQty(l,s);return}
+  applyOpt(l,s,1);renderCart()});
+$('addSBtn').addEventListener('click',()=>{$('addSForm').hidden=false;$('addSBtn').hidden=true;$('addSIn').value='';$('addSP').value='';$('addSIn').focus()});
 $('addSX').addEventListener('click',()=>{$('addSForm').hidden=true;$('addSBtn').hidden=false});
 $('addSIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('addSOk').click()});
 $('addSOk').addEventListener('click',async()=>{
   const v=$('addSIn').value.trim().slice(0,10);if(!v){$('addSIn').focus();return}
-  if(!S.menu.season.includes(v)){S.menu.season.push(v);S.menu.updatedAt=Date.now();try{await DB.set('menu',S.menu)}catch(e){}
-    $('season').innerHTML=S.menu.season.map(s=>`<button data-s="${esc(s)}">${esc(s)}</button>`).join('')}
-  const l=S.cart[S.sel];if(l&&!l.s.includes(v)){l.s=[...l.s,v];delete l.fresh}
-  $('addSForm').hidden=true;$('addSBtn').hidden=false;renderCart();toast(`「${v}」已加入常用選項`);
+  const pv=Math.max(0,Math.round(num($('addSP').value)));
+  if(!S.menu.season.some(s=>s.n===v)){S.menu.season.push({n:v,p:pv});S.menu.updatedAt=Date.now();try{await DB.set('menu',S.menu)}catch(e){}renderSeasonChips()}
+  $('addSForm').hidden=true;$('addSBtn').hidden=false;toast(`「${v}」${pv?'（+'+pv+'元）':''}已加入常用選項`);
+  const l=S.cart[S.sel];if(l&&!l.s.includes(v)){if(l.q>1){renderCart();showOptQty(l,v);return}applyOpt(l,v,1)}
+  renderCart();
 });
-$('pick').addEventListener('click',e=>{if(e.target.dataset.m==null)return;S.pick=+e.target.dataset.m;if(S.pick!==-2)S.pickAbs=0;renderCart()});
+$('pick').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==null)return;
+  if(+m===-2){openAt();return}
+  S.pick=+m;S.pickAbs=0;$('atForm').hidden=true;renderCart()});
+function openAt(){hidePForm();const f=$('atForm'),inp=$('addPTime');f.hidden=false;
+  const d=new Date(S.pickAbs||Math.ceil((Date.now()+30*60000)/300000)*300000);inp.value=hm(d.getTime());
+  padCart();try{inp.focus();inp.showPicker&&inp.showPicker()}catch(e){}}
+$('atX').addEventListener('click',()=>{$('atForm').hidden=true;padCart()});
+$('addPTime').addEventListener('change',()=>{if($('addPTime').value&&matchMedia('(pointer:coarse)').matches)$('addPAt').click()});
 const hidePForm=()=>{$('addPForm').hidden=true;$('addPBtn').hidden=false};
-$('addPBtn').addEventListener('click',()=>{$('addPForm').hidden=false;$('addPBtn').hidden=true;$('addPMin').value='';$('addPTime').value='';$('addPMin').focus()});
+$('addPBtn').addEventListener('click',()=>{$('atForm').hidden=true;$('addPForm').hidden=false;$('addPBtn').hidden=true;$('addPMin').value='';$('addPMin').focus()});
 $('addPX').addEventListener('click',hidePForm);
 $('addPMin').addEventListener('keydown',e=>{if(e.key==='Enter')$('addPOk').click()});
 $('addPOk').addEventListener('click',async()=>{const v=Math.round(num($('addPMin').value));if(v<1||v>600){toast('請輸入 1～600 分鐘');return}
@@ -445,12 +482,30 @@ $('addPOk').addEventListener('click',async()=>{const v=Math.round(num($('addPMin
   S.pick=v;S.pickAbs=0;hidePForm();renderCart();toast(`「${minLbl(v)}」已加入常用`)});
 $('addPAt').addEventListener('click',()=>{const t=$('addPTime').value;if(!t){toast('請先選幾點');return}
   const [H,M]=t.split(':').map(Number);const d=new Date();d.setHours(H,M,0,0);if(d.getTime()<Date.now()-60000){toast('這個時間已經過了');return}
-  S.pickAbs=d.getTime();S.pick=-2;hidePForm();renderCart()});
+  S.pickAbs=d.getTime();S.pick=-2;$('atForm').hidden=true;renderCart()});
 $('sumbar').addEventListener('click',()=>{$('cart').classList.toggle('open');renderCart()});
-$('clear').addEventListener('click',resetCart);
+{ // 手機：在上面菜單滑動時，自動收起下面的本單
+  let y0=null;const shut=()=>{const c=$('cart');if(innerWidth<760&&c.classList.contains('open')){c.classList.remove('open');renderCart()}};
+  $('menu').addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+  $('menu').addEventListener('touchmove',e=>{if(y0!=null&&Math.abs(e.touches[0].clientY-y0)>25){y0=null;shut()}},{passive:true});
+  $('menu').addEventListener('wheel',shut,{passive:true});
+}
+let clrArm=false,clrT;
+$('clear').addEventListener('click',()=>{const was=S.edit;
+  if(!was&&S.cart.reduce((a,l)=>a+l.q,0)>=3&&!clrArm){clrArm=true;$('clear').classList.add('arm');$('clear').textContent='確定？';clearTimeout(clrT);
+    clrT=setTimeout(()=>{clrArm=false;$('clear').classList.remove('arm');renderCart()},2500);return}
+  clrArm=false;clearTimeout(clrT);$('clear').classList.remove('arm');resetCart();if(was)setView('queue')});
+let delArm=false,delT;
+$('delOrder').addEventListener('click',async()=>{
+  const o=S.edit&&S.orders.find(x=>x.id===S.edit);if(!o)return;
+  if(!delArm){delArm=true;$('delOrder').classList.add('arm');$('delOrder').textContent='確定刪除？';clearTimeout(delT);
+    delT=setTimeout(()=>{delArm=false;$('delOrder').classList.remove('arm');$('delOrder').textContent='刪除這單'},3000);return}
+  delArm=false;clearTimeout(delT);
+  try{await patchOrder(o.id,{st:'cancel'});toast(`#${o.no} 已刪除（不算營收）`);resetCart();setView('queue')}catch(e){toast('沒刪到，請再按一次')}
+});
 function padCart(){const m=$('main');m.style.paddingBottom=(innerWidth<760&&m.className==='order')?($('cart').offsetHeight+20)+'px':''}
 addEventListener('resize',padCart);
-function resetCart(){S.cart=[];S.sel=-1;S.pick=0;S.pickAbs=0;S.edit=null;$('tag').value='';$('note').value='';$('cart').classList.remove('open');renderCart()}
+function resetCart(){if(S.reloadLater){location.reload();return}$('atForm').hidden=true;S.cart=[];S.sel=-1;S.pick=0;S.pickAbs=0;S.edit=null;$('tag').value='';$('note').value='';$('cart').classList.remove('open');renderCart()}
 function startEdit(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return;
   S.edit=id;S.cart=o.it.map(i=>({...i,s:[...(i.s||[])],id:BYNAME[i.n]?.id||''}));S.sel=-1;S.pick=-1;S.pickAbs=0;
@@ -461,7 +516,7 @@ $('send').addEventListener('click',async()=>{
   if(!S.cart.length)return;const btn=$('send');btn.disabled=true;const now=Date.now();
   if(today()!==S.day)await loadToday();
   clearFresh();norm(true);
-  const it=S.cart.map(l=>({n:l.n,p:num(l.p),c:num(l.c),q:l.q,s:l.s}));
+  const it=S.cart.map(l=>({n:l.n,p:num(l.p),a:num(l.a),c:num(l.c),q:l.q,s:l.s}));
   const base={it,tag:$('tag').value.trim().slice(0,20),note:$('note').value.trim().slice(0,60)};
   try{
     if(S.edit){
@@ -479,19 +534,20 @@ $('send').addEventListener('click',async()=>{
 function renderCart(){
   norm(false);
   $('lines').innerHTML=S.cart.length?S.cart.map((l,i)=>`<div class="line${i===S.sel?' sel':''}" data-i="${i}">
-    <div class="l1"><span class="nm">${esc(l.n)}</span><span class="lp">$${l.p*l.q}</span></div>
+    <div class="l1"><span class="nm">${esc(l.n)}</span><span class="lp">$${unitP(l)*l.q}</span></div>
     <div class="l2"><span class="ss">${l.s.length?l.s.map(esc).join('、'):'<span class="ssh">點這裡加調味</span>'}</span>
-    <span class="qty"><button data-a="split" class="sp"${l.q>1?'':' style="visibility:hidden"'} aria-label="拆一份另外調味">拆</button><button data-a="-" aria-label="減少">−</button><input class="qn" data-qi="${i}" type="number" inputmode="numeric" min="0" max="999" value="${l.q}" aria-label="份數，可直接輸入"><button data-a="+" aria-label="增加">+</button></span></div>
+    <span class="qty"><button data-a="-" aria-label="減少">−</button><input class="qn" data-qi="${i}" type="number" inputmode="numeric" min="0" max="999" value="${l.q}" aria-label="份數，可直接輸入"><button data-a="+" aria-label="增加">+</button></span></div>
 </div>`).join(''):'<div class="empty" style="padding:4px 0">點上面的菜加入</div>';
-  const l=S.cart[S.sel];$('seasonBox').hidden=!l;
-  if(l){$('seasonLbl').textContent=`「${l.n}」要加什麼`;for(const b of $('season').children)b.setAttribute('aria-pressed',l.s.includes(b.dataset.s))}
-  $('pick').innerHTML=[...(S.edit?[[-1,'不改時間']]:[]),...picksList(),...(S.pick===-2&&S.pickAbs?[[-2,hm(S.pickAbs)+' 來拿']]:[])].map(([m,t])=>`<button data-m="${m}" aria-pressed="${m===S.pick}">${t}</button>`).join('');
-  const qn=S.cart.reduce((a,l)=>a+l.q,0),tot=S.cart.reduce((a,l)=>a+l.p*l.q,0);
+  const l=S.cart[S.sel];$('seasonBox').hidden=!l;if(!l)$('optQty').hidden=true;
+  if(l){$('seasonLbl').textContent=l.q>1?`「${l.n}」要加什麼（${l.q} 份，可以只加其中幾份）`:`「${l.n}」要加什麼`;for(const b of $('season').children)b.setAttribute('aria-pressed',l.s.includes(b.dataset.s))}
+  $('pick').innerHTML=[...(S.edit?[[-1,'不改時間']]:[]),...picksList()].map(([m,t])=>`<button data-m="${m}" aria-pressed="${m===S.pick}">${t}</button>`).join('');
+  const qn=S.cart.reduce((a,l)=>a+l.q,0),tot=S.cart.reduce((a,l)=>a+unitP(l)*l.q,0);
   $('sumtxt').textContent=qn?`共 ${qn} 份`:'還沒點';$('sum').textContent=qn?'$'+tot:'';
   $('send').disabled=!S.cart.length;
   const eo=S.edit&&S.orders.find(x=>x.id===S.edit);
-  $('send').textContent=eo?`改好了，更新 #${eo.no}`:'送出';$('clear').textContent=eo?'不改了':'清空';
-  $('editBar').hidden=!eo;if(eo)$('editBar').textContent=`正在修改 #${eo.no} ${eo.tag||''} 的單`;
+  $('send').textContent=eo?`更新 #${eo.no}`:'送出';$('clear').textContent=eo?'不改了':'清空';
+  if(!eo){delArm=false;$('delOrder').classList.remove('arm');$('delOrder').textContent='刪除這單'}
+  $('editBar').hidden=!eo;if(eo)$('editTxt').textContent=`正在修改 #${eo.no} ${eo.tag||''} 的單`;
   const cnt={};for(const x of S.cart)cnt[x.id]=(cnt[x.id]||0)+x.q;
   for(const b of document.querySelectorAll('.item')){const n=cnt[b.dataset.id];let t=b.querySelector('.n'),mi=b.querySelector('.minus');b.classList.toggle('has',!!n);
     if(n){if(!t){t=document.createElement('i');t.className='n';b.append(t)}t.textContent=n;if(!mi){mi=document.createElement('i');mi.className='minus';mi.textContent='−';mi.setAttribute('aria-label','減一份');b.append(mi)}}else{t?.remove();mi?.remove()}}
@@ -501,13 +557,13 @@ function renderCart(){
 /* ================= 訂單 ================= */
 const due=o=>o.pk||o.at;
 function grp(items){const m=new Map();for(const i of items||[]){const k=i.n+'|'+[...(i.s||[])].sort().join(',');const t=m.get(k);if(t)t.q+=num(i.q);else m.set(k,{...i,q:num(i.q)})}return [...m.values()]}
-const sumOf=o=>o.it.reduce((a,i)=>a+num(i.p)*num(i.q),0);
+const sumOf=o=>o.it.reduce((a,i)=>a+unitP(i)*num(i.q),0);
 function ticket(o,first){
   const late=Date.now()>due(o)+(o.pk?0:15*60000);const wait=Math.round((Date.now()-o.at)/60000);
   return `<article class="tk${first?' now':' small'}${late?' late':''}">
    ${first?'<span class="tag1">先做這單</span>':''}
    <div class="tkh"><span class="no">#${esc(o.no)}</span>${o.tag?`<span class="who">${esc(o.tag)}</span>`:''}${o.ed?`<span class="st red">${hm(o.ed)} 改過</span>`:''}
-   <span class="when">${o.pk?hm(o.pk)+' 來拿':'現場等'}</span></div>
+   <span class="when">${o.pk?hm(o.pk)+' 來拿'+(o.pk>Date.now()?`<small>（${Math.ceil((o.pk-Date.now())/60000)}分後）</small>`:'<small>（到了）</small>'):'現場等'}</span></div>
    <ul class="its">${grp(o.it).map(i=>`<li><span>${esc(i.n)}${i.s&&i.s.length?`<em>${i.s.map(esc).join('、')}</em>`:''}</span><span class="q">×${esc(i.q)}</span></li>`).join('')}</ul>
    ${o.note?`<div class="note">${esc(o.note)}</div>`:''}
    <div class="tkf"><small>${hm(o.at)} 接的單${wait>0?`，等了 ${wait} 分`:''}<br><b>$${sumOf(o)}</b></small>
@@ -534,13 +590,13 @@ function render(){
   $('allinfo').textContent=live.length?`今天 ${live.length} 單，共 ${money(live.reduce((a,o)=>a+sumOf(o),0))}`:'';
   $('olist').innerHTML=all.length?all.map(o=>`<div class="orow"><span><b>#${esc(o.no)}</b><br><span class="st ${st[o.st]?.[1]||''}">${st[o.st]?.[0]||''}</span></span>
     <span>${o.tag?`<span class="tagb">${esc(o.tag)}</span> `:''}<span class="its2">${grp(o.it).map(i=>esc(i.n)+(i.s&&i.s.length?'('+i.s.map(esc).join('、')+')':'')+'×'+esc(i.q)).join('、')}</span> <b>$${sumOf(o)}</b></span>
-    ${o.st==='todo'||o.st==='ready'?`<span class="row" style="flex-wrap:nowrap"><button class="btn sm line" data-edit="${esc(o.id)}">改</button><button class="btn sm line${S.arm===o.id?' arm':''}" data-cancel="${esc(o.id)}">${S.arm===o.id?'確定取消':'取消'}</button></span>`:'<span></span>'}</div>`).join(''):'<div class="empty">今天還沒有單</div>';
+    ${o.st==='todo'||o.st==='ready'?`<span class="row" style="flex-wrap:nowrap"><button class="btn sm line" data-edit="${esc(o.id)}">改</button><button class="btn sm line${S.arm===o.id?' arm':''}" data-cancel="${esc(o.id)}">${S.arm===o.id?'確定取消':'取消'}</button></span>`:(o.st==='cancel'?`<button class="btn sm line" data-back="${esc(o.id)}">恢復</button>`:'<span></span>')}</div>`).join(''):'<div class="empty">今天還沒有單</div>';
 }
 $('vQueue').addEventListener('click',async e=>{
   const d=e.target.closest('button')?.dataset||{};
   if(d.q){S.qtab=d.q;render();scrollTo(0,0);return}
   try{
-    if(d.back){await patchOrder(d.back,{st:'todo'});toast('已退回要做');return}
+    if(d.back){const was=S.orders.find(x=>x.id===d.back)?.st;await patchOrder(d.back,{st:'todo'});toast(was==='cancel'?'已恢復，回到要做':'已退回要做');return}
     if(d.done){await patchOrder(d.done,{st:'ready',rd:Date.now()});toast('做好了，等客人來拿')}
     else if(d.edit)startEdit(d.edit);
     else if(d.pick){await patchOrder(d.pick,{st:'done'});toast('完成')}
@@ -568,9 +624,9 @@ async function runReport(){
   const ok=list.filter(o=>o.st!=='cancel');
   const days=Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5)+1;
   const rev=ok.reduce((s,o)=>s+sumOf(o),0);
-  const items={},byDay={},byHour={};let cost=0;const noCost=new Set();
+  const items={},byDay={},byHour={},opts={};let cost=0;const noCost=new Set();
   for(const o of ok){byDay[o.day]=(byDay[o.day]||0)+sumOf(o);const h=new Date(o.at).getHours();byHour[h]=(byHour[h]||0)+1;
-    for(const i of o.it){const c=costOf(i);if(!c)noCost.add(i.n);const r=items[i.n]||(items[i.n]={q:0,r:0,c:0});r.q+=num(i.q);r.r+=num(i.p)*num(i.q);r.c+=c*num(i.q);cost+=c*num(i.q)}}
+    for(const i of o.it){const c=costOf(i);if(!c)noCost.add(i.n);const r=items[i.n]||(items[i.n]={q:0,r:0,c:0});r.q+=num(i.q);r.r+=unitP(i)*num(i.q);for(const s of i.s||[])opts[s]=(opts[s]||0)+num(i.q);r.c+=c*num(i.q);cost+=c*num(i.q)}}
   const fixedM=S.menu.fixed.reduce((s,f)=>s+num(f.m),0),fixed=Math.round(fixedM*days/30),gp=rev-cost,net=gp-fixed;
   const showBk=S.range==='today'&&new Date().getHours()>=19&&(!S.lastBk||ds(new Date(S.lastBk))!==today());
   if(!ok.length){$('repMain').innerHTML=`<div class="empty">${esc(title)}沒有賣出任何東西</div>`;$('repSide').innerHTML='';return}
@@ -598,6 +654,7 @@ async function runReport(){
     </div>
     ${noCost.size&&hasCost?`<div class="warn">有 ${noCost.size} 樣菜沒填成本（${[...noCost].slice(0,3).map(esc).join('、')}${noCost.size>3?'…':''}），賺的錢會算多</div>`:''}
     ${mats.length?`<h2 class="sec">用了多少料</h2><div class="sold">${mats.map(([k,v])=>`<div class="sl"><span class="nm">${esc(k)}</span><span class="qq">${fz(v)}</span><span></span></div>`).join('')}</div>`:''}
+    ${Object.keys(opts).length?`<h2 class="sec">調味・加料 <small>加了幾份</small></h2><div class="sold">${Object.entries(opts).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<div class="sl"><span class="nm">${esc(k)}${optP(k)?` <small style="color:var(--mute)">+${optP(k)}</small>`:''}</span><span class="qq">${v} 份</span><span></span></div>`).join('')}</div>`:''}
     <h2 class="sec">幾點最忙 <small>每個時段的單數</small></h2>${bars(hrs,v=>v+' 單')}
     ${days>1?`<h2 class="sec">每天收入</h2>${bars(dayRows,money)}`:''}`;
   $('csv').addEventListener('click',async()=>{
@@ -613,7 +670,7 @@ function renderSet(){
       <span class="sub">${i.c?`成本 $${esc(i.c)}`:'<span class="miss">成本未填</span>'}${i.uses.length?`・用料：${i.uses.map(u=>esc(u.n)+' '+fz(num(u.q))).join('、')}`:''}</span></button>`).join('')}
     <button class="addi" data-additem="${ci}">＋ 在「${esc(c.name)}」新增一道菜</button></div>`).join('');
   $('pickEdit').innerHTML=[...S.menu.picks].sort((a,b)=>a-b).map(m=>`<button data-delpick="${m}" aria-label="移除 ${minLbl(m)}">${minLbl(m)}　✕</button>`).join('')||'<span class="empty">只剩「現場等」，可在點餐畫面按＋新增</span>';
-  $('seasonEdit').innerHTML=S.menu.season.map((s,i)=>`<button data-delseason="${i}" aria-label="移除 ${esc(s)}">${esc(s)}　✕</button>`).join('')||'<span class="empty">沒有選項</span>';
+  $('seasonEdit').innerHTML=S.menu.season.map((s,i)=>`<div class="fx"><span style="font-weight:700;align-self:center">${esc(s.n)}</span><label class="f">加價（元）<input type="number" inputmode="numeric" min="0" value="${s.p||''}" placeholder="免費" data-sp="${i}"></label><button class="btn line" data-delseason="${i}" aria-label="刪除 ${esc(s.n)}">✕</button></div>`).join('')||'<span class="empty">沒有選項</span>';
   $('fixedEdit').innerHTML=S.menu.fixed.map((f,i)=>`<div class="fx"><label class="f">項目<input value="${esc(f.n)}" data-fx="${i}" data-ff="n" placeholder="例如 房租"></label><label class="f">每月多少錢<input type="number" inputmode="numeric" min="0" value="${num(f.m)||''}" placeholder="0" data-fx="${i}" data-ff="m"></label><button class="btn line" data-delfx="${i}" aria-label="刪除">✕</button></div>`).join('');
   renderBk();
 }
@@ -674,7 +731,8 @@ $('vSet').addEventListener('click',async e=>{
   else if(d.delfx!=null){S.menu.fixed.splice(+d.delfx,1);await saveMenu()}
 });
 $('addCat').addEventListener('click',()=>catDlg());
-$('addSeason').addEventListener('click',async()=>{const v=$('newSeason').value.trim().slice(0,10);if(!v)return;if(S.menu.season.includes(v)){toast('已經有了');return}S.menu.season.push(v);$('newSeason').value='';await saveMenu('加好了')});
+$('addSeason').addEventListener('click',async()=>{const v=$('newSeason').value.trim().slice(0,10);if(!v)return;if(S.menu.season.some(s=>s.n===v)){toast('已經有了');return}S.menu.season.push({n:v,p:Math.max(0,Math.round(num($('newSeasonP').value)))});$('newSeason').value='';$('newSeasonP').value='';await saveMenu('加好了')});
+let spT;$('seasonEdit').addEventListener('input',e=>{const i=e.target.dataset.sp;if(i==null)return;S.menu.season[+i].p=Math.max(0,Math.round(num(e.target.value)));clearTimeout(spT);spT=setTimeout(async()=>{S.menu.updatedAt=Date.now();await DB.set('menu',S.menu);renderSeasonChips();toast('已儲存')},800)});
 $('newSeason').addEventListener('keydown',e=>{if(e.key==='Enter')$('addSeason').click()});
 $('addFixed').addEventListener('click',async()=>{S.menu.fixed.push({n:'',m:0});await saveMenu()});
 let fxT;$('fixedEdit').addEventListener('input',e=>{const d=e.target.dataset;if(d.fx==null)return;S.menu.fixed[+d.fx][d.ff]=d.ff==='n'?e.target.value:num(e.target.value);
@@ -723,7 +781,7 @@ async function setWake(on){
   catch(e){$('wake').setAttribute('aria-pressed',false);$('wakeTxt').textContent='常亮';toast('這台不支援，請到手機設定把「自動鎖定」調長')}
 }
 $('wake').addEventListener('click',()=>{const on=$('wake').getAttribute('aria-pressed')!=='true';setWake(on);if(on)toast('螢幕會保持亮著')});
-document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;if(today()!==S.day)loadToday();try{if(await DB.get('wake')&&!S.wake)setWake(true)}catch(e){}});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;try{S.swReg?.update()}catch(e){}if(today()!==S.day)loadToday();try{if(await DB.get('wake')&&!S.wake)setWake(true)}catch(e){}});
 
 /* ================= 語音提醒 ================= */
 const spNum=s=>String(s||'').replace(/\d/g,d=>d+' ');
@@ -785,7 +843,11 @@ setInterval(()=>{if(today()!==S.day)loadToday();else if($('main').className!=='r
   try{navigator.storage?.persist?.()}catch(e){}
   try{if(await DB.get('wake'))setWake(true)}catch(e){}
   try{S.lead=num(await DB.get('lead'))||5;$('leadIn').value=S.lead;voiceCheck(true);if(await DB.get('voice')){S.voice=true;$('voice').setAttribute('aria-pressed',true);$('voiceTxt').textContent='語音開'}}catch(e){}
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&location.protocol==='https:'){
+    const hadCtl=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(reg=>{S.swReg=reg;reg.update().catch(()=>{})}).catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl)return;if(!S.cart.length&&!S.edit)location.reload();else S.reloadLater=true});
+  }
 })();
 }
 </script>
