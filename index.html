@@ -19,6 +19,11 @@
 --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+html,body{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.wake{background:transparent;border:2px solid rgba(43,26,16,.35);color:var(--ink);padding:0 10px;font-weight:700;font-size:15px;white-space:nowrap;flex:none}
+.wake[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--yel)}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 button{display:inline-flex;align-items:center;justify-content:center;gap:4px;text-align:center;font:inherit;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:46px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -32,7 +37,7 @@ header h1{margin:0;font-size:20px;font-weight:900;color:#c4231a;line-height:1.05
 .tabs{display:flex;gap:5px;margin-left:auto}
 .tabs button{background:#fff8dc;padding:0 12px;font-weight:700;font-size:16px;white-space:nowrap}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--yel)}
-@media(max-width:420px){header h1{display:none}.tabs{margin:0;flex:1}.tabs button{flex:1;padding:0 4px}}
+@media(max-width:420px){header h1{display:none}.wake span{display:none}.wake{padding:0 8px}.tabs{margin:0;flex:1}.tabs button{flex:1;padding:0 4px}}
 .badge{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:var(--red);color:#fff;font-size:13px;font-weight:900;padding:0 6px;margin-left:3px}
 .badge:empty{display:none}
 .hint{background:var(--ink);color:#fff;padding:10px calc(14px + var(--sr)) 10px calc(14px + var(--sl));font-size:15px;font-weight:700;display:flex;gap:10px;align-items:center}
@@ -185,6 +190,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
 <body>
 <header>
   <h1>品香匠作舖</h1>
+  <button class="wake" id="wake" aria-pressed="false" aria-label="螢幕常亮"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><span id="wakeTxt">常亮</span></button>
   <nav class="tabs" aria-label="畫面">
     <button data-v="order">點餐</button>
     <button data-v="queue" class="qbtn">訂單<span class="badge" id="qbadge"></span></button>
@@ -269,7 +275,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
       </div>
       <div class="pane">
         <h2>其他</h2>
-        <div class="tog"><input type="checkbox" id="wake"><label for="wake">營業時螢幕不要自動關掉</label></div>
+        <p class="lbl" style="font-weight:500">螢幕常亮：按最上方的「常亮」按鈕開關。</p>
         <div class="sec" id="cleanBox"></div>
       </div>
     </div>
@@ -685,10 +691,10 @@ $('bkFile').addEventListener('change',async e=>{
   toast(`匯入了 ${take.length} 張單${menuMsg}`);
 });
 async function setWake(on){
-  try{if(on){S.wake=await navigator.wakeLock.request('screen')}else{await S.wake?.release();S.wake=null}$('wake').checked=on;await DB.set('wake',on)}
-  catch(e){$('wake').checked=false;toast('這台不支援，請到手機設定把「自動鎖定」調長')}
+  try{if(on){S.wake=await navigator.wakeLock.request('screen')}else{await S.wake?.release();S.wake=null}$('wake').setAttribute('aria-pressed',on);$('wakeTxt').textContent=on?'常亮中':'常亮';await DB.set('wake',on);if(on)S.wake?.addEventListener('release',()=>{S.wake=null;if(!document.hidden){$('wake').setAttribute('aria-pressed',false);$('wakeTxt').textContent='常亮'}})}
+  catch(e){$('wake').setAttribute('aria-pressed',false);$('wakeTxt').textContent='常亮';toast('這台不支援，請到手機設定把「自動鎖定」調長')}
 }
-$('wake').addEventListener('change',e=>setWake(e.target.checked));
+$('wake').addEventListener('click',()=>{const on=$('wake').getAttribute('aria-pressed')!=='true';setWake(on);if(on)toast('螢幕會保持亮著')});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;if(today()!==S.day)loadToday();try{if(await DB.get('wake')&&!S.wake)setWake(true)}catch(e){}});
 
 /* ================= 畫面切換、啟動 ================= */
