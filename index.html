@@ -114,7 +114,10 @@ main.order #vOrder,main.queue #vQueue,main.report #vReport,main.set #vSet{displa
 .send{background:var(--red);color:#fff;font-size:20px;font-weight:900;min-height:56px;flex:1}
 .send:disabled{opacity:.4}
 /* 訂單 */
-.prep{background:var(--yel);border-radius:14px;padding:10px 14px;margin-bottom:12px}
+.prep{background:#fff8dc;border:2px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:12px}
+.prep summary{color:#5a4030}.prep .pl{padding:4px 0 8px}
+.mat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;background:#fff8dc;border:1px dashed #d9c08a;border-radius:10px;padding:5px 10px;font-size:15px}
+.mat span{color:var(--mute);font-weight:700;font-size:13px}.mat b{background:var(--yel);border-radius:6px;padding:0 7px;font-size:16px}
 .prep .lbl{color:#5a4030;margin:0 0 2px}
 .prep .pl{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:18px;font-weight:700}
 .prep .pl b{font-size:24px;font-weight:900}
@@ -311,6 +314,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
       <div class="pane">
         <h2>其他</h2>
         <p class="lbl" style="font-weight:500">螢幕常亮、語音提醒：按最上方的按鈕開關。</p>
+        <div class="tog" style="margin:6px 0"><input type="checkbox" id="cbVOrder" checked><label for="cbVOrder">語音唸出新訂單、改單的內容</label></div>
+        <div class="tog" style="margin:6px 0 10px"><input type="checkbox" id="cbVTime" checked><label for="cbVTime">語音提醒快到時間、超時、現場客人等太久</label></div>
         <label class="f" style="max-width:20em">語音提前幾分鐘提醒「快到了」<input type="number" inputmode="numeric" min="1" max="60" id="leadIn" placeholder="5"></label>
         <button class="btn sm" id="voiceTest" style="margin-top:8px">試聽語音</button>
         <div class="sec" id="cleanBox"></div>
@@ -375,7 +380,7 @@ const DB={
 };
 
 /* ================= 狀態與菜單索引 ================= */
-const S={orders:[],day:today(),cart:[],sel:-1,pick:0,arm:null,edit:null,menu:clone(DEFAULT),range:'today',future:[],lastBk:0,wake:null,qtab:'todo',voice:false,said:new Set(),lead:5};
+const S={orders:[],day:today(),cart:[],sel:-1,pick:0,arm:null,edit:null,menu:clone(DEFAULT),range:'today',future:[],lastBk:0,wake:null,qtab:'todo',voice:false,said:new Set(),lead:5,vOrder:true,vTime:true};
 let BYID={},BYNAME={},CATOF={};
 function fixMenu(m){ // 舊版資料轉換
   m.cats=(m.cats||[]).map((c,ci)=>({id:c.id||'c'+ci+uid(),name:c.name||'未命名',items:(c.items||[]).map(i=>({id:i.id||'i'+uid(),n:i.n,p:num(i.p),c:num(i.c),off:!!i.off,
@@ -552,13 +557,13 @@ $('send').addEventListener('click',async()=>{
       const nd=p.pk!=null?(p.pk?ds(new Date(p.pk)):S.day):o.day;if(nd!==o.day){p.day=nd;p.no=await nextNo(nd)}
       await patchOrder(o.id,p);for(const k of ['S','L','W'])S.said.delete(o.id+k);const o2=findO(o.id);
       toast(o2&&o2.day!==S.day?`已改成預約 ${md(o2.pk)} ${hm(o2.pk)}`:`#${o2?o2.no:o.no} 改好了`);
-      if(o2&&o2.day===S.day)speak(`${spWho(o2)}改單了：${spItems(o2)}`);
+      if(o2&&o2.day===S.day)speak(`${spWho(o2)}改單了：${spItems(o2)}`,false,'order');
     }else{
       const pk=S.pick===-2?S.pickAbs:(S.pick>0?now+S.pick*60000:0);const day=pk?ds(new Date(pk)):S.day;
       const no=await nextNo(day);const id='o'+uid();
       await saveOrder({...base,id,no,day,at:now,pk,st:'todo'});const o2=findO(id);
-      if(day===S.day){toast(`#${no} 已記下`);if(o2)speak(`新訂單，${spWho(o2)}：${spItems(o2)}${pk?'，'+hm(pk).replace(':','點')+'分來拿':'，現場等'}`)}
-      else{toast(`已預約 ${md(pk)} ${hm(pk)}`);if(o2)speak(`已記下預約，${md(pk).replace(/（.）/,'')}，${hm(pk).replace(':','點')}分`)}
+      if(day===S.day){toast(`#${no} 已記下`);if(o2)speak(`新訂單，${spWho(o2)}：${spItems(o2)}${pk?'，'+hm(pk).replace(':','點')+'分來拿':'，現場等'}`,false,'order')}
+      else{toast(`已預約 ${md(pk)} ${hm(pk)}`);if(o2)speak(`已記下預約，${md(pk).replace(/（.）/,'')}，${hm(pk).replace(':','點')}分`,false,'order')}
     }
     resetCart();
   }catch(e){toast('沒存到，請再按一次');btn.disabled=false}
@@ -590,6 +595,7 @@ function renderCart(){
 const due=o=>o.pk||o.at;
 function grp(items){const m=new Map();for(const i of items||[]){const k=i.n+'|'+[...(i.s||[])].sort().join(',');const t=m.get(k);if(t)t.q+=num(i.q);else m.set(k,{...i,q:num(i.q)})}return [...m.values()]}
 const sumOf=o=>o.it.reduce((a,i)=>a+unitP(i)*num(i.q),0);
+function matLine(o){const {m}=matTotals([o]);const e=Object.entries(m);return e.length?`<div class="mat"><span>要準備</span>${e.map(([k,v])=>`<b>${esc(k)} ${fz(v)}</b>`).join('')}</div>`:''}
 function ticket(o,first){
   const late=Date.now()>due(o)+(o.pk?0:15*60000);const wait=Math.round((Date.now()-o.at)/60000);
   return `<article class="tk${first?' now':' small'}${late?' late':''}">
@@ -597,6 +603,7 @@ function ticket(o,first){
    <div class="tkh"><span class="no">#${esc(o.no)}</span>${o.tag?`<span class="who">${esc(o.tag)}</span>`:''}${o.ed?`<span class="st red">${hm(o.ed)} 改過</span>`:''}
    <span class="when">${o.pk?hm(o.pk)+' 來拿'+(o.pk>Date.now()?`<small>（${Math.ceil((o.pk-Date.now())/60000)}分後）</small>`:'<small>（到了）</small>'):'現場等'}</span></div>
    <ul class="its">${grp(o.it).map(i=>`<li><span>${esc(i.n)}${i.s&&i.s.length?`<em>${i.s.map(esc).join('、')}</em>`:''}</span><span class="q">×${esc(i.q)}</span></li>`).join('')}</ul>
+   ${matLine(o)}
    ${o.note?`<div class="note">${esc(o.note)}</div>`:''}
    <div class="tkf"><small>${hm(o.at)} 接的單${wait>0?`，等了 ${wait} 分`:''}<br><b>$${sumOf(o)}</b></small>
    <button class="btn line" data-edit="${esc(o.id)}">改單</button><button class="done" data-done="${esc(o.id)}">做好了</button></div></article>`;
@@ -624,7 +631,7 @@ function render(){
   const tm=new Date();tm.setDate(tm.getDate()+1);const tmn=fut.filter(o=>o.day===ds(tm)).length;
   $('tomo').hidden=!tmn;$('tomo').textContent=`明天有 ${tmn} 張預約，點這裡看`;
   const {m,rest}=matTotals(todo);const parts=[...Object.entries(m).map(([k,v])=>`<span>${esc(k)} <b>${fz(v)}</b></span>`),...Object.entries(rest).map(([k,v])=>`<span>${esc(k)} <b>${v}</b></span>`)];
-  $('prep').innerHTML=todo.length?`<p class="lbl">這些單總共要準備</p><div class="pl">${parts.join('')}</div>`:'';$('prep').hidden=!todo.length;
+  $('prep').innerHTML=todo.length>1&&parts.length?`<details><summary>看全部 ${todo.length} 單的備料合計</summary><div class="pl">${parts.join('')}</div></details>`:'';$('prep').hidden=!(todo.length>1&&parts.length);
   const st={todo:['要做',''],ready:['等拿','grn'],done:['完成','grn'],cancel:['取消','red']};
   const all=[...S.orders].sort((a,b)=>b.no-a.no);
   const live=S.orders.filter(o=>o.st!=='cancel');
@@ -831,14 +838,15 @@ const spWho=o=>`${o.no}號${o.tag?'，'+spNum(o.tag):''}`;
 let zhVoice=null;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();zhVoice=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}catch(e){}}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function speak(t,force){
+function speak(t,force,kind){
+  if(!force&&kind==='order'&&!S.vOrder)return;if(!force&&kind==='time'&&!S.vTime)return;
   if((!S.voice&&!force)||!('speechSynthesis' in window))return;
   try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.95;if(zhVoice)u.voice=zhVoice;speechSynthesis.speak(u)}catch(e){}
 }
 function voiceCheck(silent){ // silent=true：只標記，不唸（剛開啟時避免一次唸一堆）
   const now=Date.now(),lead=S.lead*60000;
   for(const o of S.orders){if(o.st!=='todo')continue;
-    const say=(k,t)=>{const key=o.id+k;if(S.said.has(key))return;S.said.add(key);if(!silent)speak(t)};
+    const say=(k,t)=>{const key=o.id+k;if(S.said.has(key))return;S.said.add(key);if(!silent)speak(t,false,'time')};
     if(o.pk){
       if(now>=o.pk)say('L',`${spWho(o)}，時間到了，還沒做好`);
       else if(o.pk-now<=lead)say('S',`${spWho(o)}，${Math.max(1,Math.round((o.pk-now)/60000))}分鐘後來拿，${spItems(o)}`);
@@ -853,6 +861,7 @@ async function setVoice(on){
 }
 $('voice').addEventListener('click',()=>setVoice($('voice').getAttribute('aria-pressed')!=='true'));
 $('voiceTest').addEventListener('click',()=>{const o=S.orders.find(x=>x.st==='todo');speak(o?`${spWho(o)}，${spItems(o)}`:'新訂單，3號，陳 4 3 1：鍋燒意麵 2份，加辣',true)});
+for(const [id,k] of [['cbVOrder','vOrder'],['cbVTime','vTime']])$(id).addEventListener('change',async e=>{S[k]=e.target.checked;try{await DB.set(k,S[k])}catch(x){}toast(e.target.checked?'已開啟':'已關閉')});
 $('leadIn').addEventListener('change',async e=>{S.lead=Math.max(1,Math.min(60,Math.round(num(e.target.value))||5));e.target.value=S.lead;try{await DB.set('lead',S.lead)}catch(x){}toast(`會在來拿前 ${S.lead} 分鐘提醒`)});
 setInterval(()=>voiceCheck(false),20000);
 
@@ -883,6 +892,7 @@ setInterval(()=>{if(today()!==S.day)loadToday();else if($('main').className!=='r
   await loadToday();
   try{navigator.storage?.persist?.()}catch(e){}
   try{if(await DB.get('wake'))setWake(true)}catch(e){}
+  try{for(const [id,k] of [['cbVOrder','vOrder'],['cbVTime','vTime']]){const v=await DB.get(k);S[k]=v===undefined?true:!!v;$(id).checked=S[k]}}catch(e){}
   try{S.lead=num(await DB.get('lead'))||5;$('leadIn').value=S.lead;voiceCheck(true);if(await DB.get('voice')){S.voice=true;$('voice').setAttribute('aria-pressed',true);$('voiceTxt').textContent='語音開'}}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:'){
     const hadCtl=!!navigator.serviceWorker.controller;
