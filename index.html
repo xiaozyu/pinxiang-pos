@@ -85,7 +85,8 @@ main.order #vOrder,main.queue #vQueue,main.report #vReport,main.set #vSet{displa
 .lines{display:grid;gap:6px}
 .line{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:6px 8px;border-radius:12px;border:2px solid transparent;cursor:pointer}
 .line.sel{border-color:var(--red);background:var(--redk)}
-.line .nm{font-weight:700}.line .ss{grid-column:1/-1;font-size:14px;color:var(--red);font-weight:700}
+.line .nm{font-weight:700}.line .ss{font-size:15px;color:var(--red);font-weight:700;margin-left:6px}
+.line{align-items:center}
 .qty{display:flex;align-items:center;gap:5px}.qty button{width:42px;min-height:42px;background:var(--line);font-weight:900;font-size:20px}
 .qty .qn{width:58px;min-height:42px;padding:2px 4px;text-align:center;font-size:20px;font-weight:900;-moz-appearance:textfield}
 .qty .qn::-webkit-inner-spin-button,.qty .qn::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -204,7 +205,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
       <div class="cbody">
         <div id="seasonBox" hidden><p class="lbl" id="seasonLbl">調味</p><div class="chips"><span id="season" style="display:contents"></span><button class="addS" id="addSBtn" aria-label="新增常用選項">＋ 新增</button></div>
           <div class="acts" id="addSForm" hidden style="margin-top:8px"><input id="addSIn" placeholder="例如 辣、不要蔥、加蛋" maxlength="10" autocomplete="off"><button class="btn dark" id="addSOk">加入</button><button class="btn line" id="addSX" aria-label="取消">✕</button></div></div>
-        <div><p class="lbl">什麼時候來拿</p><div class="chips" id="pick"></div></div>
+        <div><p class="lbl">什麼時候來拿</p><div class="chips"><span id="pick" style="display:contents"></span><button class="addS" id="addPBtn">＋ 新增</button></div>
+          <div class="acts" id="addPForm" hidden style="margin-top:8px;flex-wrap:wrap">
+            <input id="addPMin" type="number" inputmode="numeric" min="1" max="600" placeholder="幾分鐘後" style="flex:1 1 7em"><button class="btn dark" id="addPOk">加入常用</button>
+            <input id="addPTime" type="time" aria-label="指定幾點來拿" style="flex:1 1 8em"><button class="btn" id="addPAt">這單用這個時間</button>
+            <button class="btn line" id="addPX" aria-label="取消">✕</button></div></div>
         <label class="f">客人（會大大顯示在單子上）<input id="tag" style="border-color:var(--ink);background:#fffbe6;font-weight:700" autocomplete="off" placeholder="姓氏或電話末三碼，例如 王 / 528"></label>
         <label class="f">備註<input id="note" autocomplete="off" placeholder="例如 不要蔥、湯分開裝"></label>
       </div>
@@ -251,7 +256,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
         <p class="lbl" style="margin-top:10px;font-weight:500">所有資料只存在這台手機。建議每天打烊按一次「匯出備份」，存到雲端硬碟或傳 LINE 給自己。手機壞了，在新手機打開本程式 → 匯入備份，就全部回來。</p>
       </div>
       <div class="pane">
-        <h2>調味・加料選項 <small>點單時可以點選</small></h2>
+        <h2>來拿時間選項 <small>點餐時的快捷按鈕</small></h2>
+        <div class="chips" id="pickEdit"></div>
+        <h2 class="sec">調味・加料選項 <small>點單時可以點選</small></h2>
         <div class="chips" id="seasonEdit"></div>
         <div class="acts" style="margin-top:8px"><input id="newSeason" placeholder="新增，例如 蒜泥"><button class="btn" id="addSeason">加入</button></div>
       </div>
@@ -286,8 +293,9 @@ const RAW=[
  ['飲料',[['紅茶 小',10,U('紅茶',1)],['紅茶 大',20,U('紅茶',2)],['冬瓜茶 小',10,U('冬瓜茶',1)],['冬瓜茶 大',20,U('冬瓜茶',2)]]]
 ];
 const DEFAULT={cats:RAW.map(([name,items],ci)=>({id:'c'+ci,name,items:items.map(([n,p,uses],ii)=>({id:'d'+ci+'_'+ii,n,p,c:0,uses,off:false}))})),
-  season:['胡椒','海苔','梅粉','咖哩','辣椒粉','醬油膏','甜辣醬'],fixed:[{n:'房租',m:0},{n:'水電瓦斯',m:0},{n:'人事',m:0}],updatedAt:0};
-const PICKS=[[0,'現場等'],[10,'10分後'],[15,'15分後'],[20,'20分後'],[30,'30分後'],[45,'45分後'],[60,'1小時後']];
+  season:['胡椒','海苔','梅粉','咖哩','辣椒粉','醬油膏','甜辣醬'],fixed:[{n:'房租',m:0},{n:'水電瓦斯',m:0},{n:'人事',m:0}],picks:[10,15,20,30,45,60],updatedAt:0};
+const minLbl=m=>m<60?m+'分後':(m%60?Math.floor(m/60)+'小時'+(m%60)+'分後':(m/60)+'小時後');
+const picksList=()=>[[0,'現場等'],...[...S.menu.picks].sort((a,b)=>a-b).map(m=>[m,minLbl(m)])];
 
 /* ================= 工具 ================= */
 const $=id=>document.getElementById(id);
@@ -325,7 +333,7 @@ let BYID={},BYNAME={},CATOF={};
 function fixMenu(m){ // 舊版資料轉換
   m.cats=(m.cats||[]).map((c,ci)=>({id:c.id||'c'+ci+uid(),name:c.name||'未命名',items:(c.items||[]).map(i=>({id:i.id||'i'+uid(),n:i.n,p:num(i.p),c:num(i.c),off:!!i.off,
     uses:Array.isArray(i.uses)?i.uses:(num(i.sh)?[{n:'餅皮',q:num(i.sh)}]:[])}))}));
-  m.season=Array.isArray(m.season)?m.season:[];m.fixed=Array.isArray(m.fixed)?m.fixed:[];return m;
+  m.season=Array.isArray(m.season)?m.season:[];m.picks=Array.isArray(m.picks)?m.picks.filter(x=>num(x)>0).map(num):[10,15,20,30,45,60];m.fixed=Array.isArray(m.fixed)?m.fixed:[];return m;
 }
 function indexMenu(){BYID={};BYNAME={};CATOF={};const mats=new Set();
   for(const c of S.menu.cats)for(const i of c.items){BYID[i.id]=i;BYNAME[i.n]=i;CATOF[i.n]=c.name;for(const u of i.uses)mats.add(u.n)}
@@ -402,15 +410,25 @@ $('addSOk').addEventListener('click',async()=>{
   const l=S.cart[S.sel];if(l&&!l.s.includes(v)){l.s=[...l.s,v];delete l.fresh}
   $('addSForm').hidden=true;$('addSBtn').hidden=false;renderCart();toast(`「${v}」已加入常用選項`);
 });
-$('pick').addEventListener('click',e=>{if(e.target.dataset.m==null)return;S.pick=+e.target.dataset.m;renderCart()});
+$('pick').addEventListener('click',e=>{if(e.target.dataset.m==null)return;S.pick=+e.target.dataset.m;if(S.pick!==-2)S.pickAbs=0;renderCart()});
+const hidePForm=()=>{$('addPForm').hidden=true;$('addPBtn').hidden=false};
+$('addPBtn').addEventListener('click',()=>{$('addPForm').hidden=false;$('addPBtn').hidden=true;$('addPMin').value='';$('addPTime').value='';$('addPMin').focus()});
+$('addPX').addEventListener('click',hidePForm);
+$('addPMin').addEventListener('keydown',e=>{if(e.key==='Enter')$('addPOk').click()});
+$('addPOk').addEventListener('click',async()=>{const v=Math.round(num($('addPMin').value));if(v<1||v>600){toast('請輸入 1～600 分鐘');return}
+  if(!S.menu.picks.includes(v)){S.menu.picks.push(v);S.menu.updatedAt=Date.now();try{await DB.set('menu',S.menu)}catch(e){}}
+  S.pick=v;S.pickAbs=0;hidePForm();renderCart();toast(`「${minLbl(v)}」已加入常用`)});
+$('addPAt').addEventListener('click',()=>{const t=$('addPTime').value;if(!t){toast('請先選幾點');return}
+  const [H,M]=t.split(':').map(Number);const d=new Date();d.setHours(H,M,0,0);if(d.getTime()<Date.now()-60000){toast('這個時間已經過了');return}
+  S.pickAbs=d.getTime();S.pick=-2;hidePForm();renderCart()});
 $('sumbar').addEventListener('click',()=>{$('cart').classList.toggle('open');renderCart()});
 $('clear').addEventListener('click',resetCart);
 function padCart(){const m=$('main');m.style.paddingBottom=(innerWidth<760&&m.className==='order')?($('cart').offsetHeight+20)+'px':''}
 addEventListener('resize',padCart);
-function resetCart(){S.cart=[];S.sel=-1;S.pick=0;S.edit=null;$('tag').value='';$('note').value='';$('cart').classList.remove('open');renderCart()}
+function resetCart(){S.cart=[];S.sel=-1;S.pick=0;S.pickAbs=0;S.edit=null;$('tag').value='';$('note').value='';$('cart').classList.remove('open');renderCart()}
 function startEdit(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return;
-  S.edit=id;S.cart=o.it.map(i=>({...i,s:[...(i.s||[])],id:BYNAME[i.n]?.id||''}));S.sel=-1;S.pick=-1;
+  S.edit=id;S.cart=o.it.map(i=>({...i,s:[...(i.s||[])],id:BYNAME[i.n]?.id||''}));S.sel=-1;S.pick=-1;S.pickAbs=0;
   $('tag').value=o.tag||'';$('note').value=o.note||'';
   setView('order');$('cart').classList.add('open');renderCart();toast(`正在改 #${o.no} 的單`);
 }
@@ -423,11 +441,11 @@ $('send').addEventListener('click',async()=>{
   try{
     if(S.edit){
       const o=S.orders.find(x=>x.id===S.edit);if(!o){toast('找不到這張單');resetCart();return}
-      const p={...base,st:'todo',ed:now};if(S.pick>=0)p.pk=S.pick?now+S.pick*60000:0;
+      const p={...base,st:'todo',ed:now};if(S.pick===-2)p.pk=S.pickAbs;else if(S.pick>=0)p.pk=S.pick?now+S.pick*60000:0;
       await patchOrder(o.id,p);toast(`#${o.no} 改好了`);
     }else{
       const no=S.orders.reduce((m,o)=>Math.max(m,o.no||0),0)+1;
-      await saveOrder({...base,id:'o'+uid(),no,day:S.day,at:now,pk:S.pick?now+S.pick*60000:0,st:'todo'});
+      await saveOrder({...base,id:'o'+uid(),no,day:S.day,at:now,pk:S.pick===-2?S.pickAbs:(S.pick>0?now+S.pick*60000:0),st:'todo'});
       toast(`#${no} 已記下`);
     }
     resetCart();
@@ -436,12 +454,12 @@ $('send').addEventListener('click',async()=>{
 function renderCart(){
   norm(false);
   $('lines').innerHTML=S.cart.length?S.cart.map((l,i)=>`<div class="line${i===S.sel?' sel':''}" data-i="${i}">
-    <span class="nm">${esc(l.n)}<br><small style="color:var(--mute)">$${l.p*l.q}</small></span>
+    <span class="nm">${esc(l.n)}<br><small style="color:var(--mute)">$${l.p*l.q}</small>${l.s.length?` <span class="ss">${l.s.map(esc).join('、')}</span>`:''}</span>
     <span class="qty"><button data-a="split" class="sp"${l.q>1?'':' style="visibility:hidden"'} aria-label="拆一份另外調味">拆</button><button data-a="-" aria-label="減少">−</button><input class="qn" data-qi="${i}" type="number" inputmode="numeric" min="0" max="999" value="${l.q}" aria-label="份數，可直接輸入"><button data-a="+" aria-label="增加">+</button></span>
-    ${l.s.length?`<span class="ss">${l.s.map(esc).join('、')}</span>`:''}</div>`).join(''):'<div class="empty" style="padding:4px 0">點上面的菜加入</div>';
+</div>`).join(''):'<div class="empty" style="padding:4px 0">點上面的菜加入</div>';
   const l=S.cart[S.sel];$('seasonBox').hidden=!l;
   if(l){$('seasonLbl').textContent=`「${l.n}」要加什麼`;for(const b of $('season').children)b.setAttribute('aria-pressed',l.s.includes(b.dataset.s))}
-  $('pick').innerHTML=(S.edit?[[-1,'不改時間'],...PICKS]:PICKS).map(([m,t])=>`<button data-m="${m}" aria-pressed="${m===S.pick}">${t}</button>`).join('');
+  $('pick').innerHTML=[...(S.edit?[[-1,'不改時間']]:[]),...picksList(),...(S.pick===-2&&S.pickAbs?[[-2,hm(S.pickAbs)+' 來拿']]:[])].map(([m,t])=>`<button data-m="${m}" aria-pressed="${m===S.pick}">${t}</button>`).join('');
   const qn=S.cart.reduce((a,l)=>a+l.q,0),tot=S.cart.reduce((a,l)=>a+l.p*l.q,0);
   $('sumtxt').textContent=qn?`共 ${qn} 份`:'還沒點';$('sum').textContent=qn?'$'+tot:'';
   $('send').disabled=!S.cart.length;
@@ -560,6 +578,7 @@ function renderSet(){
     ${c.items.map((i,ii)=>`<button class="mi${i.off?' off':''}" data-eitem="${ci}_${ii}"><span class="nm">${esc(i.n)}${i.off?'（暫停賣）':''}</span><span class="pr">$${esc(i.p)}</span>
       <span class="sub">${i.c?`成本 $${esc(i.c)}`:'<span class="miss">成本未填</span>'}${i.uses.length?`・用料：${i.uses.map(u=>esc(u.n)+' '+fz(num(u.q))).join('、')}`:''}</span></button>`).join('')}
     <button class="addi" data-additem="${ci}">＋ 在「${esc(c.name)}」新增一道菜</button></div>`).join('');
+  $('pickEdit').innerHTML=[...S.menu.picks].sort((a,b)=>a-b).map(m=>`<button data-delpick="${m}" aria-label="移除 ${minLbl(m)}">${minLbl(m)}　✕</button>`).join('')||'<span class="empty">只剩「現場等」，可在點餐畫面按＋新增</span>';
   $('seasonEdit').innerHTML=S.menu.season.map((s,i)=>`<button data-delseason="${i}" aria-label="移除 ${esc(s)}">${esc(s)}　✕</button>`).join('')||'<span class="empty">沒有選項</span>';
   $('fixedEdit').innerHTML=S.menu.fixed.map((f,i)=>`<div class="fx"><label class="f">項目<input value="${esc(f.n)}" data-fx="${i}" data-ff="n" placeholder="例如 房租"></label><label class="f">每月多少錢<input type="number" inputmode="numeric" min="0" value="${num(f.m)||''}" placeholder="0" data-fx="${i}" data-ff="m"></label><button class="btn line" data-delfx="${i}" aria-label="刪除">✕</button></div>`).join('');
   renderBk();
@@ -616,6 +635,7 @@ $('vSet').addEventListener('click',async e=>{
   if(d.eitem){const [c,i]=d.eitem.split('_').map(Number);itemDlg(c,i)}
   else if(d.additem!=null)itemDlg(+d.additem);
   else if(d.ecat!=null)catDlg(+d.ecat);
+  else if(d.delpick!=null){S.menu.picks=S.menu.picks.filter(x=>x!==+d.delpick);await saveMenu()}
   else if(d.delseason!=null){S.menu.season.splice(+d.delseason,1);await saveMenu()}
   else if(d.delfx!=null){S.menu.fixed.splice(+d.delfx,1);await saveMenu()}
 });
