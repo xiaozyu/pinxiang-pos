@@ -87,9 +87,12 @@ main.order #vOrder,main.queue #vQueue,main.report #vReport,main.set #vSet{displa
 .line.sel{border-color:var(--red);background:var(--redk)}
 .line .nm{font-weight:700}.line .ss{grid-column:1/-1;font-size:14px;color:var(--red);font-weight:700}
 .qty{display:flex;align-items:center;gap:5px}.qty button{width:42px;min-height:42px;background:var(--line);font-weight:900;font-size:20px}
-.qty b{min-width:24px;text-align:center;font-size:19px}
+.qty .qn{width:58px;min-height:42px;padding:2px 4px;text-align:center;font-size:20px;font-weight:900;-moz-appearance:textfield}
+.qty .qn::-webkit-inner-spin-button,.qty .qn::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qty .sp{width:auto!important;padding:0 10px;font-size:15px!important;background:transparent!important;border:2px solid var(--line);margin-right:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:42px;padding:0 12px;font-size:16px;background:#fff;border:2px solid var(--line);font-weight:700}
+.chips .addS{border-style:dashed;color:var(--red);background:transparent}
 .chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .acts{display:flex;gap:8px}
 .send{background:var(--red);color:#fff;font-size:20px;font-weight:900;min-height:56px;flex:1}
@@ -105,7 +108,8 @@ main.order #vOrder,main.queue #vQueue,main.report #vReport,main.set #vSet{displa
 .tk .tag1{font-size:13px;font-weight:900;color:#fff;background:var(--red);border-radius:6px;padding:1px 8px;justify-self:start}
 .tk.late .when{color:#fff;background:var(--red)}
 .tkh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.no{font-size:30px;font-weight:900;line-height:1}.who{font-size:20px;font-weight:700}
+.no{font-size:30px;font-weight:900;line-height:1}.who{font-size:24px;font-weight:900;background:var(--ink);color:var(--yel);border-radius:10px;padding:2px 14px;line-height:1.3}
+.tagb{display:inline-block;font-weight:900;background:var(--yel);border:2px solid var(--ink);border-radius:8px;padding:0 8px;color:var(--ink)}
 .when{margin-left:auto;font-weight:900;font-size:18px;padding:3px 10px;border-radius:8px;background:var(--line);white-space:nowrap}
 .its{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .its li{display:flex;justify-content:space-between;gap:10px;font-size:20px;font-weight:700;border-bottom:1px dotted var(--line);padding:3px 0}
@@ -198,9 +202,10 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
       <div class="chead"><span id="sumtxt">還沒點</span><span class="total" id="sum"></span><button class="btn sm line sumbar" id="sumbar">時間・客人 <i>▲</i></button></div>
       <div class="lines" id="lines"></div>
       <div class="cbody">
-        <div id="seasonBox" hidden><p class="lbl" id="seasonLbl">調味</p><div class="chips" id="season"></div></div>
+        <div id="seasonBox" hidden><p class="lbl" id="seasonLbl">調味</p><div class="chips"><span id="season" style="display:contents"></span><button class="addS" id="addSBtn" aria-label="新增常用選項">＋ 新增</button></div>
+          <div class="acts" id="addSForm" hidden style="margin-top:8px"><input id="addSIn" placeholder="例如 辣、不要蔥、加蛋" maxlength="10" autocomplete="off"><button class="btn dark" id="addSOk">加入</button><button class="btn line" id="addSX" aria-label="取消">✕</button></div></div>
         <div><p class="lbl">什麼時候來拿</p><div class="chips" id="pick"></div></div>
-        <label class="f">客人<input id="tag" autocomplete="off" placeholder="姓氏或電話末三碼，例如 王 / 528"></label>
+        <label class="f">客人（會大大顯示在單子上）<input id="tag" style="border-color:var(--ink);background:#fffbe6;font-weight:700" autocomplete="off" placeholder="姓氏或電話末三碼，例如 王 / 528"></label>
         <label class="f">備註<input id="note" autocomplete="off" placeholder="例如 不要蔥、湯分開裝"></label>
       </div>
       <div class="acts"><button class="btn line" id="clear">清空</button><button class="send" id="send" disabled>送出</button></div>
@@ -242,7 +247,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
         <h2>備份・換手機</h2>
         <div id="bkInfo"></div>
         <div class="acts"><button class="btn dark" id="bkOut" style="flex:1">匯出備份</button><button class="btn" id="bkIn" style="flex:1">匯入備份</button></div>
-        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+        <input type="file" id="bkFile" accept=".json,application/json,.txt,text/plain" hidden>
         <p class="lbl" style="margin-top:10px;font-weight:500">所有資料只存在這台手機。建議每天打烊按一次「匯出備份」，存到雲端硬碟或傳 LINE 給自己。手機壞了，在新手機打開本程式 → 匯入備份，就全部回來。</p>
       </div>
       <div class="pane">
@@ -359,18 +364,44 @@ $('menu').addEventListener('click',e=>{
     let j=-1;for(let k=S.cart.length-1;k>=0;k--){if(S.cart[k].id===it.id&&(j<0||!S.cart[k].s.length)){j=k;if(!S.cart[k].s.length)break}}
     if(j>=0){S.cart[j].q--;if(S.cart[j].q<=0){S.cart.splice(j,1);S.sel=-1}}renderCart();return;
   }
+  clearFresh();
   let i=S.cart.findIndex(l=>l.id===it.id&&!l.s.length);
   if(i<0){S.cart.push({id:it.id,n:it.n,p:num(it.p),c:num(it.c),q:1,s:[]});i=S.cart.length-1}else S.cart[i].q++;
   S.sel=i;renderCart();
 });
+function clearFresh(){for(const x of S.cart)delete x.fresh}
+const keyOf=l=>(l.id||l.n)+'|'+[...(l.s||[])].sort().join(',');
+function norm(force){ // 同品項＋同調味自動合併
+  const selObj=S.cart[S.sel];const out=[],map=new Map();
+  for(const l of S.cart){if(!force&&l.fresh){out.push(l);continue}const k=keyOf(l);const t=map.get(k);
+    if(t){t.q+=l.q;if(l===selObj)S._selTo=t}else{map.set(k,l);out.push(l)}}
+  S.cart=out;const target=S._selTo||selObj;delete S._selTo;S.sel=target?out.indexOf(target):-1;
+}
 $('lines').addEventListener('click',e=>{
+  if(e.target.tagName==='INPUT')return;
   const row=e.target.closest('.line');if(!row)return;const i=+row.dataset.i;const a=e.target.dataset.a;
   if(a==='+')S.cart[i].q++;
   else if(a==='-'){S.cart[i].q--;if(S.cart[i].q<=0){S.cart.splice(i,1);S.sel=-1;renderCart();return}}
-  else if(a==='split'){S.cart[i].q--;S.cart.splice(i+1,0,{...S.cart[i],q:1,s:[]});S.sel=i+1;renderCart();return}
-  S.sel=i;if(!a&&S.menu.season.length)$('cart').classList.add('open');renderCart();
+  else if(a==='split'){if(S.cart[i].q<2)return;clearFresh();S.cart[i].q--;S.cart.splice(i+1,0,{...S.cart[i],q:1,s:[...S.cart[i].s],fresh:true});S.sel=i+1;
+    if(S.menu.season.length)$('cart').classList.add('open');renderCart();toast('拆出 1 份，選它要加什麼');return}
+  if(S.sel!==i)clearFresh();
+  S.sel=i;if(!a)$('cart').classList.add('open');renderCart();
 });
-$('season').addEventListener('click',e=>{const s=e.target.dataset.s;const l=S.cart[S.sel];if(!s||!l)return;l.s=l.s.includes(s)?l.s.filter(x=>x!==s):[...l.s,s];renderCart()});
+$('lines').addEventListener('focusin',e=>{if(e.target.dataset.qi!=null)setTimeout(()=>e.target.select(),0)});
+$('lines').addEventListener('change',e=>{const k=e.target.dataset.qi;if(k==null)return;const i=+k;const v=Math.max(0,Math.min(999,Math.round(num(e.target.value))));
+  if(v===0){S.cart.splice(i,1);S.sel=-1}else{S.cart[i].q=v;S.sel=i}renderCart()});
+$('lines').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.qi!=null)e.target.blur()});
+$('season').addEventListener('click',e=>{const s=e.target.dataset.s;const l=S.cart[S.sel];if(!s||!l)return;l.s=l.s.includes(s)?l.s.filter(x=>x!==s):[...l.s,s];delete l.fresh;renderCart()});
+$('addSBtn').addEventListener('click',()=>{$('addSForm').hidden=false;$('addSBtn').hidden=true;$('addSIn').value='';$('addSIn').focus()});
+$('addSX').addEventListener('click',()=>{$('addSForm').hidden=true;$('addSBtn').hidden=false});
+$('addSIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('addSOk').click()});
+$('addSOk').addEventListener('click',async()=>{
+  const v=$('addSIn').value.trim().slice(0,10);if(!v){$('addSIn').focus();return}
+  if(!S.menu.season.includes(v)){S.menu.season.push(v);S.menu.updatedAt=Date.now();try{await DB.set('menu',S.menu)}catch(e){}
+    $('season').innerHTML=S.menu.season.map(s=>`<button data-s="${esc(s)}">${esc(s)}</button>`).join('')}
+  const l=S.cart[S.sel];if(l&&!l.s.includes(v)){l.s=[...l.s,v];delete l.fresh}
+  $('addSForm').hidden=true;$('addSBtn').hidden=false;renderCart();toast(`「${v}」已加入常用選項`);
+});
 $('pick').addEventListener('click',e=>{if(e.target.dataset.m==null)return;S.pick=+e.target.dataset.m;renderCart()});
 $('sumbar').addEventListener('click',()=>{$('cart').classList.toggle('open');renderCart()});
 $('clear').addEventListener('click',resetCart);
@@ -386,6 +417,7 @@ function startEdit(id){
 $('send').addEventListener('click',async()=>{
   if(!S.cart.length)return;const btn=$('send');btn.disabled=true;const now=Date.now();
   if(today()!==S.day)await loadToday();
+  clearFresh();norm(true);
   const it=S.cart.map(l=>({n:l.n,p:num(l.p),c:num(l.c),q:l.q,s:l.s}));
   const base={it,tag:$('tag').value.trim().slice(0,20),note:$('note').value.trim().slice(0,60)};
   try{
@@ -402,11 +434,12 @@ $('send').addEventListener('click',async()=>{
   }catch(e){toast('沒存到，請再按一次');btn.disabled=false}
 });
 function renderCart(){
+  norm(false);
   $('lines').innerHTML=S.cart.length?S.cart.map((l,i)=>`<div class="line${i===S.sel?' sel':''}" data-i="${i}">
     <span class="nm">${esc(l.n)}<br><small style="color:var(--mute)">$${l.p*l.q}</small></span>
-    <span class="qty"><button data-a="-" aria-label="減少">−</button><b>${l.q}</b><button data-a="+" aria-label="增加">+</button>${l.q>1?'<button data-a="split" aria-label="拆一份另外調味" style="width:auto;padding:0 8px;font-size:14px">拆</button>':''}</span>
+    <span class="qty"><button data-a="split" class="sp"${l.q>1?'':' style="visibility:hidden"'} aria-label="拆一份另外調味">拆</button><button data-a="-" aria-label="減少">−</button><input class="qn" data-qi="${i}" type="number" inputmode="numeric" min="0" max="999" value="${l.q}" aria-label="份數，可直接輸入"><button data-a="+" aria-label="增加">+</button></span>
     ${l.s.length?`<span class="ss">${l.s.map(esc).join('、')}</span>`:''}</div>`).join(''):'<div class="empty" style="padding:4px 0">點上面的菜加入</div>';
-  const l=S.cart[S.sel];$('seasonBox').hidden=!l||!S.menu.season.length;
+  const l=S.cart[S.sel];$('seasonBox').hidden=!l;
   if(l){$('seasonLbl').textContent=`「${l.n}」要加什麼`;for(const b of $('season').children)b.setAttribute('aria-pressed',l.s.includes(b.dataset.s))}
   $('pick').innerHTML=(S.edit?[[-1,'不改時間'],...PICKS]:PICKS).map(([m,t])=>`<button data-m="${m}" aria-pressed="${m===S.pick}">${t}</button>`).join('');
   const qn=S.cart.reduce((a,l)=>a+l.q,0),tot=S.cart.reduce((a,l)=>a+l.p*l.q,0);
@@ -423,14 +456,15 @@ function renderCart(){
 
 /* ================= 訂單 ================= */
 const due=o=>o.pk||o.at;
+function grp(items){const m=new Map();for(const i of items||[]){const k=i.n+'|'+[...(i.s||[])].sort().join(',');const t=m.get(k);if(t)t.q+=num(i.q);else m.set(k,{...i,q:num(i.q)})}return [...m.values()]}
 const sumOf=o=>o.it.reduce((a,i)=>a+num(i.p)*num(i.q),0);
 function ticket(o,first){
   const late=Date.now()>due(o)+(o.pk?0:15*60000);const wait=Math.round((Date.now()-o.at)/60000);
   return `<article class="tk${first?' now':' small'}${late?' late':''}">
    ${first?'<span class="tag1">先做這單</span>':''}
-   <div class="tkh"><span class="no">#${esc(o.no)}</span><span class="who">${esc(o.tag)||''}</span>${o.ed?`<span class="st red">${hm(o.ed)} 改過</span>`:''}
+   <div class="tkh"><span class="no">#${esc(o.no)}</span>${o.tag?`<span class="who">${esc(o.tag)}</span>`:''}${o.ed?`<span class="st red">${hm(o.ed)} 改過</span>`:''}
    <span class="when">${o.pk?hm(o.pk)+' 來拿':'現場等'}</span></div>
-   <ul class="its">${o.it.map(i=>`<li><span>${esc(i.n)}${i.s&&i.s.length?`<em>${i.s.map(esc).join('、')}</em>`:''}</span><span class="q">×${esc(i.q)}</span></li>`).join('')}</ul>
+   <ul class="its">${grp(o.it).map(i=>`<li><span>${esc(i.n)}${i.s&&i.s.length?`<em>${i.s.map(esc).join('、')}</em>`:''}</span><span class="q">×${esc(i.q)}</span></li>`).join('')}</ul>
    ${o.note?`<div class="note">${esc(o.note)}</div>`:''}
    <div class="tkf"><small>${hm(o.at)} 接的單${wait>0?`，等了 ${wait} 分`:''}<br><b>$${sumOf(o)}</b></small>
    <button class="btn line" data-edit="${esc(o.id)}">改單</button><button class="done" data-done="${esc(o.id)}">做好了</button></div></article>`;
@@ -439,7 +473,7 @@ function render(){
   const todo=S.orders.filter(o=>o.st==='todo').sort((a,b)=>due(a)-due(b));
   const ready=S.orders.filter(o=>o.st==='ready').sort((a,b)=>a.no-b.no);
   $('rail').innerHTML=todo.length?todo.map((o,i)=>ticket(o,i===0)).join(''):'<div class="empty">目前沒有要做的單</div>';
-  $('readyWrap').innerHTML=ready.length?`<h2 class="sec">做好了，等客人來拿 <small>${ready.length} 單</small></h2><div class="ready">${ready.map(o=>`<div class="rd"><span>#${esc(o.no)} ${esc(o.tag)}　$${sumOf(o)}</span><button data-pick="${esc(o.id)}">客人拿走了</button></div>`).join('')}</div>`:'';
+  $('readyWrap').innerHTML=ready.length?`<h2 class="sec">做好了，等客人來拿 <small>${ready.length} 單</small></h2><div class="ready">${ready.map(o=>`<div class="rd"><span>#${esc(o.no)} ${o.tag?`<span class="tagb">${esc(o.tag)}</span>`:''}　$${sumOf(o)}</span><button data-pick="${esc(o.id)}">客人拿走了</button></div>`).join('')}</div>`:'';
   $('qinfo').textContent=todo.length?`還有 ${todo.length} 單`:'';
   $('qbadge').textContent=todo.length||'';
   const {m,rest}=matTotals(todo);const parts=[...Object.entries(m).map(([k,v])=>`<span>${esc(k)} <b>${fz(v)}</b></span>`),...Object.entries(rest).map(([k,v])=>`<span>${esc(k)} <b>${v}</b></span>`)];
@@ -449,7 +483,7 @@ function render(){
   const live=S.orders.filter(o=>o.st!=='cancel');
   $('allinfo').textContent=live.length?`${live.length} 單・${money(live.reduce((a,o)=>a+sumOf(o),0))}`:'';
   $('olist').innerHTML=all.length?all.map(o=>`<div class="orow"><span><b>#${esc(o.no)}</b><br><span class="st ${st[o.st]?.[1]||''}">${st[o.st]?.[0]||''}</span></span>
-    <span><b>${esc(o.tag)}</b> <span class="its2">${o.it.map(i=>esc(i.n)+'×'+esc(i.q)).join('、')}</span> <b>$${sumOf(o)}</b></span>
+    <span>${o.tag?`<span class="tagb">${esc(o.tag)}</span> `:''}<span class="its2">${grp(o.it).map(i=>esc(i.n)+(i.s&&i.s.length?'('+i.s.map(esc).join('、')+')':'')+'×'+esc(i.q)).join('、')}</span> <b>$${sumOf(o)}</b></span>
     ${o.st==='todo'||o.st==='ready'?`<span class="row" style="flex-wrap:nowrap"><button class="btn sm line" data-edit="${esc(o.id)}">改</button><button class="btn sm line${S.arm===o.id?' arm':''}" data-cancel="${esc(o.id)}">${S.arm===o.id?'確定取消':'取消'}</button></span>`:'<span></span>'}</div>`).join(''):'<div class="empty">今天還沒有單</div>';
 }
 $('vQueue').addEventListener('click',async e=>{
@@ -608,10 +642,12 @@ $('bkOut').addEventListener('click',async()=>{
     const data={app:'pxj',v:2,at:Date.now(),menu:S.menu,orders:await DB.all()};
     const d=new Date();const name=`品香匠備份-${ds(d)}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.json`;
     const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const file=new File([blob],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){if(e.name==='AbortError')return;throw e}}
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
-    S.lastBk=Date.now();await DB.set('lastBk',S.lastBk);renderBk();toast('備份好了');
-  }catch(e){toast('匯出失敗')}
+    const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.rel='noopener';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)};
+    let shared=false;
+    if(isIOS&&navigator.canShare){try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});shared=true}}catch(e){if(e.name==='AbortError')return}}
+    if(!shared)dl(); // Android／電腦：直接存到「下載」資料夾
+    S.lastBk=Date.now();await DB.set('lastBk',S.lastBk);renderBk();toast(isIOS?'備份好了':'備份檔已存到「下載」資料夾');
+  }catch(e){toast('匯出失敗：'+(e&&e.name||'未知錯誤'))}
 });
 $('bkIn').addEventListener('click',()=>$('bkFile').click());
 $('bkFile').addEventListener('change',async e=>{
