@@ -1,6 +1,6 @@
 {
-  "name": "品香匠作舖 接單",
-  "short_name": "品香匠接單",
+  "name": "品香匠作舖",
+  "short_name": "品香匠作舖",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
