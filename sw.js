@@ -1,6 +1,6 @@
 // 離線快取：第一次開啟後，之後完全不需要網路
 // 改了 index.html 要讓手機更新時，把 VERSION 加 1
-const VERSION = 'pxj-v1';
+const VERSION = 'pxj-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

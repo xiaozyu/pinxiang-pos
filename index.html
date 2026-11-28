@@ -58,20 +58,22 @@ main.order #front,main.queue #queue,main.admin #admin{display:grid}
 .item:active{transform:scale(.96)}
 .item .n{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;border-radius:99px;min-width:24px;height:24px;font-size:14px;font-weight:900;font-style:normal;display:grid;place-items:center;padding:0 6px}
 .cart{background:var(--ticket);border:2px dashed var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
-.sumbar{display:none}
+.chead{display:flex;align-items:center;gap:10px;font-weight:700}
+.sumbar{display:none;margin-left:auto}.sumbar i{display:inline-block;font-style:normal}
+.item .minus{position:absolute;bottom:-8px;right:-8px;width:34px;height:34px;border-radius:99px;background:var(--ink);color:var(--panel);font-size:22px;font-weight:900;display:grid;place-items:center;line-height:1;font-style:normal}
 .cbody{display:grid;gap:10px}
 @media(min-width:760px){
   #front{grid-template-columns:minmax(0,1fr) 300px;align-items:start}
-  .cart{position:sticky;top:76px}
+  .cart{position:sticky;top:76px;max-height:calc(100dvh - 90px);overflow:auto}
+  .cart .acts{position:sticky;bottom:-12px;background:var(--ticket);padding:8px 0}
 }
 @media(max-width:759px){
-  main.order{padding-bottom:calc(150px + var(--sb))}
   .cart{position:fixed;left:0;right:0;bottom:0;z-index:15;border:0;border-top:3px solid var(--red);border-radius:18px 18px 0 0;
     padding:8px calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl));box-shadow:0 -6px 20px rgba(0,0,0,.18);max-height:82vh;overflow:auto;gap:8px}
-  .sumbar{display:flex;align-items:center;gap:10px;background:transparent;padding:0 4px;font-weight:700;width:100%}
-  .sumbar .chev{margin-left:auto;font-size:13px;color:var(--mute)}
+  .sumbar{display:inline-block}
+  .cart .lines{max-height:32vh;overflow:auto}
   .cart:not(.open) .cbody{display:none}
-  .sumbar .chev i{display:inline-block;font-style:normal}.cart.open .chev i{transform:rotate(180deg)}
+  .cart.open .sumbar i{transform:rotate(180deg)}
 }
 .lines{display:grid;gap:6px}
 .line{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:6px 8px;border-radius:10px;border:2px solid transparent;cursor:pointer}
@@ -176,10 +178,10 @@ th{font-size:13px;color:var(--mute)}
   <section id="front">
     <div class="pane" id="menu"></div>
     <div class="cart" id="cart">
-      <button class="sumbar" id="sumbar" aria-expanded="false"><span id="sumtxt">本單 0 項</span><b class="total"><b id="sum">$0</b></b><span class="chev">時間・客人 <i>▲</i></span></button>
+      <div class="note" id="editBar" hidden></div>
+      <div class="chead"><span id="sumtxt">本單 0 份</span><b class="total" id="sum">$0</b><button class="x sumbar" id="sumbar" aria-expanded="false">調味・時間・客人 <i>▲</i></button></div>
+      <div class="lines" id="lines"></div>
       <div class="cbody">
-        <div class="note" id="editBar" hidden></div>
-        <div><p class="lbl">本單（點一行可加調味、拆份）</p><div class="lines" id="lines"></div></div>
         <div id="seasonBox" hidden><p class="lbl">調味</p><div class="chips" id="season"></div></div>
         <div><p class="lbl">取餐</p><div class="chips" id="pick"></div></div>
         <div><p class="lbl">客人（姓氏或電話末碼）</p><input id="tag" autocomplete="off" placeholder="王 / 528"></div>
@@ -299,6 +301,10 @@ function renderMenu(){
 }
 $('menu').addEventListener('click',e=>{
   const b=e.target.closest('.item');if(!b)return;const it=BYID[b.dataset.id];if(!it)return;
+  if(e.target.closest('.minus')){
+    let j=-1;for(let k=S.cart.length-1;k>=0;k--){if(S.cart[k].id===it.id&&(j<0||!S.cart[k].s.length)){j=k;if(!S.cart[k].s.length)break}}
+    if(j>=0){S.cart[j].q--;if(S.cart[j].q<=0){S.cart.splice(j,1);S.sel=-1}}renderCart();return;
+  }
   let i=S.cart.findIndex(l=>l.id===it.id&&!l.s.length);
   if(i<0){S.cart.push({id:it.id,n:it.n,p:num(it.p),c:num(it.c),sh:num(it.sh),q:1,s:[]});i=S.cart.length-1}else S.cart[i].q++;
   S.sel=i;renderCart();
@@ -308,12 +314,14 @@ $('lines').addEventListener('click',e=>{
   if(a==='+')S.cart[i].q++;
   else if(a==='-'){S.cart[i].q--;if(S.cart[i].q<=0){S.cart.splice(i,1);S.sel=-1;renderCart();return}}
   else if(a==='split'){S.cart[i].q--;S.cart.splice(i+1,0,{...S.cart[i],q:1,s:[]});S.sel=i+1;renderCart();return}
-  S.sel=i;renderCart();
+  S.sel=i;if(S.menu.season.length&&!a)$('cart').classList.add('open');renderCart();
 });
 $('season').addEventListener('click',e=>{const s=e.target.dataset.s;const l=S.cart[S.sel];if(!s||!l)return;l.s=l.s.includes(s)?l.s.filter(x=>x!==s):[...l.s,s];renderCart()});
 $('pick').addEventListener('click',e=>{if(e.target.dataset.m==null)return;S.pick=+e.target.dataset.m;renderCart()});
-$('sumbar').addEventListener('click',()=>{const c=$('cart');c.classList.toggle('open');$('sumbar').setAttribute('aria-expanded',c.classList.contains('open'))});
+$('sumbar').addEventListener('click',()=>{$('cart').classList.toggle('open');renderCart()});
 $('clear').addEventListener('click',resetCart);
+function padCart(){const m=$('main');if(innerWidth<760&&m.className==='order')m.style.paddingBottom=($('cart').offsetHeight+16)+'px';else m.style.paddingBottom=''}
+addEventListener('resize',padCart);
 function resetCart(){S.cart=[];S.sel=-1;S.pick=0;S.edit=null;$('tag').value='';$('note').value='';$('cart').classList.remove('open');renderCart()}
 function startEdit(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return;
@@ -356,7 +364,9 @@ function renderCart(){
   $('editBar').hidden=!eo;if(eo)$('editBar').textContent=`修改中：#${eo.no} ${eo.tag||''}`;
   const cnt={};for(const x of S.cart)cnt[x.id]=(cnt[x.id]||0)+x.q;
   for(const b of document.querySelectorAll('.item')){let t=b.querySelector('.n');const n=cnt[b.dataset.id];
-    if(n){if(!t){t=document.createElement('i');t.className='n';b.append(t)}t.textContent=n}else t?.remove()}
+    let mi=b.querySelector('.minus');
+    if(n){if(!t){t=document.createElement('i');t.className='n';b.append(t)}t.textContent=n;if(!mi){mi=document.createElement('i');mi.className='minus';mi.textContent='−';mi.setAttribute('aria-label','減一份');b.append(mi)}}else{t?.remove();mi?.remove()}}
+  $('sumbar').setAttribute('aria-expanded',$('cart').classList.contains('open'));padCart();
 }
 
 /* ================= 訂單 ================= */
@@ -553,7 +563,7 @@ function setView(v){
   if(v==='queue'&&innerWidth>=1000)v='order';
   $('main').className=v;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.dataset.v===v);
   if(v==='admin'){if(!S.dirty){S.draft=clone(S.menu);renderEditor()}renderBk();if(!S.stat){const [a,b]=rangeOf('today');$('dFrom').value=ds(a);$('dTo').value=ds(b);runStats()}}
-  scrollTo(0,0);
+  scrollTo(0,0);padCart();
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 addEventListener('beforeunload',e=>{if(S.dirty){e.preventDefault();e.returnValue=''}});
