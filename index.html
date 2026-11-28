@@ -145,10 +145,13 @@ main.order #vOrder,main.queue #vQueue,main.report #vReport,main.set #vSet{displa
 .olist{display:grid}
 .orow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dotted var(--line);font-size:15px}
 .orow .its2{color:var(--mute)}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--line);border-radius:14px;padding:4px;margin-bottom:12px;position:sticky;top:70px;z-index:5}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line);border-radius:14px;padding:4px;margin-bottom:12px;position:sticky;top:70px;z-index:5}
 .seg button{background:transparent;font-weight:700;font-size:16px;min-height:44px;padding:0 4px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.badge.grnb{background:var(--grn)}
+.badge.grnb{background:var(--grn)}.badge.bluB{background:#2f5fb3}
+.dayh{margin:14px 0 6px;font-size:18px;font-weight:900;display:flex;gap:8px;align-items:baseline}.dayh small{color:var(--mute);font-size:14px}
+.fcard{background:#eef3fb;border-left:7px solid #2f5fb3;border-radius:14px;padding:10px 12px;display:grid;gap:6px;margin-bottom:8px}
+.tomo{display:block;width:100%;text-align:left;background:#eef3fb;color:#2f5fb3;font-weight:700;border-radius:12px;padding:10px 14px;margin-bottom:10px}
 .rcard{background:var(--grnk);border-radius:16px;padding:12px 14px;display:grid;gap:8px;border-left:7px solid var(--grn)}
 .rcard .amt{margin-left:auto;font-weight:900;font-size:20px}
 .its.sm li{font-size:17px;padding:1px 0}.its.sm .q{font-size:19px}
@@ -237,7 +240,12 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
           <div class="acts" id="addPForm" hidden style="margin-top:8px;flex-wrap:wrap">
             <input id="addPMin" type="number" inputmode="numeric" min="1" max="600" placeholder="幾分鐘後" style="flex:1 1 7em"><button class="btn dark" id="addPOk">加入常用</button>
             <button class="btn line" id="addPX" aria-label="取消">✕</button></div>
-          <div class="acts" id="atForm" hidden style="margin-top:8px"><label class="f" style="flex:1">客人幾點來拿<input id="addPTime" type="time"></label><button class="btn dark" id="addPAt" style="align-self:end">確定</button><button class="btn line" id="atX" aria-label="取消" style="align-self:end">✕</button></div></div>
+          <div class="optq" id="atForm" hidden>
+            <p class="lbl">哪一天</p>
+            <div class="chips" id="atDays"><button data-dd="0">今天</button><button data-dd="1">明天</button><button data-dd="2">後天</button><button data-dd="x">選日期</button></div>
+            <input id="addPDate" type="date" hidden style="margin-top:6px">
+            <div class="acts" style="margin-top:8px"><label class="f" style="flex:1;color:var(--ink)">幾點<input id="addPTime" type="time"></label><button class="btn dark" id="addPAt" style="align-self:end">確定</button><button class="btn line" id="atX" aria-label="取消" style="align-self:end">✕</button></div>
+          </div></div>
         <label class="f">客人（會大大顯示在單子上）<input id="tag" list="tagList" style="border-color:var(--ink);background:#fffbe6;font-weight:700" autocomplete="off" placeholder="姓氏或電話末三碼，例如 王 / 528"></label>
         <label class="f">備註<input id="note" autocomplete="off" placeholder="例如 不要蔥、湯分開裝"></label>
       </div>
@@ -249,11 +257,13 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);padding:6px 0;f
   <section class="pane" id="vQueue">
     <div class="seg" id="qseg" role="tablist">
       <button data-q="todo">要做<span class="badge" id="segTodo"></span></button>
-      <button data-q="ready">等客人拿<span class="badge grnb" id="segReady"></span></button>
+      <button data-q="ready">等拿<span class="badge grnb" id="segReady"></span></button>
+      <button data-q="future">預約<span class="badge bluB" id="segFut"></span></button>
       <button data-q="all">今天全部</button>
     </div>
-    <div id="qTodo"><div class="prep" id="prep" hidden></div><div class="rail" id="rail"></div></div>
+    <div id="qTodo"><button class="tomo" id="tomo" data-q="future" hidden></button><div class="prep" id="prep" hidden></div><div class="rail" id="rail"></div></div>
     <div id="qReady" hidden><div class="ready" id="readyList"></div></div>
+    <div id="qFut" hidden><div id="futList"></div></div>
     <div id="qAll" hidden><p class="lbl" id="allinfo"></p><div class="olist" id="olist"></div></div>
   </section>
 
@@ -327,8 +337,12 @@ const RAW=[
 ];
 const DEFAULT={cats:RAW.map(([name,items],ci)=>({id:'c'+ci,name,items:items.map(([n,p,uses],ii)=>({id:'d'+ci+'_'+ii,n,p,c:0,uses,off:false}))})),
   season:['胡椒','海苔','梅粉','咖哩','辣椒粉','醬油膏','甜辣醬'].map(n=>({n,p:0})).concat([{n:'加蛋',p:10},{n:'加起司',p:10}]),fixed:[{n:'房租',m:0},{n:'水電瓦斯',m:0},{n:'人事',m:0}],picks:[10,15,20,30,45,60],updatedAt:0};
+const WD='日一二三四五六';
+const md=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`};
+const whenLbl=t=>{const k=Math.round((new Date(ds(new Date(t))+'T00:00')-new Date(today()+'T00:00'))/864e5);return (k===0?'':k===1?'明天 ':k===2?'後天 ':md(t)+' ')+hm(t)};
+const relDay=d=>{const k=Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);return k===1?'明天・':k===2?'後天・':k<7?k+'天後・':''};
 const minLbl=m=>m<60?m+'分後':(m%60?Math.floor(m/60)+'小時'+(m%60)+'分後':(m/60)+'小時後');
-const picksList=()=>[[0,'現場等'],[-2,S.pick===-2&&S.pickAbs?hm(S.pickAbs)+' 來拿':'幾點來拿'],...[...S.menu.picks].sort((a,b)=>a-b).map(m=>[m,minLbl(m)])];
+const picksList=()=>[[0,'現場等'],[-2,S.pick===-2&&S.pickAbs?whenLbl(S.pickAbs)+' 來拿':'幾點來拿／預約'],...[...S.menu.picks].sort((a,b)=>a-b).map(m=>[m,minLbl(m)])];
 
 /* ================= 工具 ================= */
 const $=id=>document.getElementById(id);
@@ -361,7 +375,7 @@ const DB={
 };
 
 /* ================= 狀態與菜單索引 ================= */
-const S={orders:[],day:today(),cart:[],sel:-1,pick:0,arm:null,edit:null,menu:clone(DEFAULT),range:'today',lastBk:0,wake:null,qtab:'todo',voice:false,said:new Set(),lead:5};
+const S={orders:[],day:today(),cart:[],sel:-1,pick:0,arm:null,edit:null,menu:clone(DEFAULT),range:'today',future:[],lastBk:0,wake:null,qtab:'todo',voice:false,said:new Set(),lead:5};
 let BYID={},BYNAME={},CATOF={};
 function fixMenu(m){ // 舊版資料轉換
   m.cats=(m.cats||[]).map((c,ci)=>({id:c.id||'c'+ci+uid(),name:c.name||'未命名',items:(c.items||[]).map(i=>({id:i.id||'i'+uid(),n:i.n,p:num(i.p),c:num(i.c),off:!!i.off,
@@ -392,11 +406,16 @@ function unpack(r){ // 也相容上一版格式
   if(r.it)return {...r,items:r.it,status:r.st};
   return {...r,it:r.items||[],items:r.items||[],st:r.status,pk:r.pickAt,ed:r.editedAt,rd:r.readyAt};
 }
-async function loadToday(){S.day=today();S.orders=(await DB.day(S.day,S.day)).map(unpack);render();loadTags()}
+async function loadToday(){S.day=today();S.orders=(await DB.day(S.day,S.day)).map(unpack);render();loadTags();loadFuture()}
 async function loadTags(){try{const from=ds(new Date(Date.now()-30*864e5));const l=await DB.day(from,S.day);const c={};for(const o of l)if(o.tag)c[o.tag]=(c[o.tag]||0)+1;
   $('tagList').innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,40).map(([t])=>`<option value="${esc(t)}">`).join('')}catch(e){}}
-async function saveOrder(o){const p=pack(o);await DB.put(p);const u=unpack(p);const i=S.orders.findIndex(x=>x.id===o.id);if(i<0)S.orders.push(u);else S.orders[i]=u;render()}
-async function patchOrder(id,p){const o=S.orders.find(x=>x.id===id);if(o)await saveOrder({...o,...p})}
+const findO=id=>S.orders.find(x=>x.id===id)||S.future.find(x=>x.id===id);
+async function saveOrder(o){const p=pack(o);await DB.put(p);const u=unpack(p);
+  S.orders=S.orders.filter(x=>x.id!==u.id);S.future=S.future.filter(x=>x.id!==u.id);
+  if(u.day===S.day)S.orders.push(u);else if(u.day>S.day&&u.st!=='cancel')S.future.push(u);render()}
+async function patchOrder(id,p){const o=findO(id);if(o)await saveOrder({...o,...p})}
+async function loadFuture(){const t=new Date();t.setDate(t.getDate()+1);try{S.future=(await DB.day(ds(t),'9999-12-31')).map(unpack).filter(o=>o.st!=='cancel')}catch(e){S.future=[]}render()}
+async function nextNo(day){const l=day===S.day?S.orders:(await DB.day(day,day));return l.reduce((m,o)=>Math.max(m,o.no||0),0)+1}
 
 /* ================= 點餐 ================= */
 function renderSeasonChips(){$('season').innerHTML=S.menu.season.map(s=>`<button data-s="${esc(s.n)}">${optLbl(s)}</button>`).join('')}
@@ -468,11 +487,18 @@ $('addSOk').addEventListener('click',async()=>{
 $('pick').addEventListener('click',e=>{const m=e.target.dataset.m;if(m==null)return;
   if(+m===-2){openAt();return}
   S.pick=+m;S.pickAbs=0;$('atForm').hidden=true;renderCart()});
+function setAtDay(v){const di=$('addPDate');di.value=v;const off=Math.round((new Date(v+'T00:00')-new Date(today()+'T00:00'))/864e5);
+  let hit=false;for(const b of $('atDays').children){const on=b.dataset.dd!=='x'&&+b.dataset.dd===off;if(on)hit=true;b.setAttribute('aria-pressed',on)}
+  if(!hit){$('atDays').lastElementChild.setAttribute('aria-pressed',true);$('atDays').lastElementChild.textContent=md(new Date(v+'T00:00').getTime());di.hidden=false}else{$('atDays').lastElementChild.textContent='選日期';di.hidden=true}}
 function openAt(){hidePForm();const f=$('atForm'),inp=$('addPTime');f.hidden=false;
-  const d=new Date(S.pickAbs||Math.ceil((Date.now()+30*60000)/300000)*300000);inp.value=hm(d.getTime());
-  padCart();try{inp.focus();inp.showPicker&&inp.showPicker()}catch(e){}}
+  const d=new Date(S.pickAbs||Math.ceil((Date.now()+30*60000)/300000)*300000);inp.value=hm(d.getTime());setAtDay(ds(d));
+  padCart();f.scrollIntoView({block:'nearest'})}
+$('atDays').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.dd;if(v==null)return;
+  if(v==='x'){const di=$('addPDate');di.hidden=false;try{di.focus();di.showPicker&&di.showPicker()}catch(x){}return}
+  const d=new Date();d.setDate(d.getDate()+ +v);setAtDay(ds(d))});
+$('addPDate').addEventListener('change',e=>{if(e.target.value)setAtDay(e.target.value)});
 $('atX').addEventListener('click',()=>{$('atForm').hidden=true;padCart()});
-$('addPTime').addEventListener('change',()=>{if($('addPTime').value&&matchMedia('(pointer:coarse)').matches)$('addPAt').click()});
+
 const hidePForm=()=>{$('addPForm').hidden=true;$('addPBtn').hidden=false};
 $('addPBtn').addEventListener('click',()=>{$('atForm').hidden=true;$('addPForm').hidden=false;$('addPBtn').hidden=true;$('addPMin').value='';$('addPMin').focus()});
 $('addPX').addEventListener('click',hidePForm);
@@ -481,7 +507,8 @@ $('addPOk').addEventListener('click',async()=>{const v=Math.round(num($('addPMin
   if(!S.menu.picks.includes(v)){S.menu.picks.push(v);S.menu.updatedAt=Date.now();try{await DB.set('menu',S.menu)}catch(e){}}
   S.pick=v;S.pickAbs=0;hidePForm();renderCart();toast(`「${minLbl(v)}」已加入常用`)});
 $('addPAt').addEventListener('click',()=>{const t=$('addPTime').value;if(!t){toast('請先選幾點');return}
-  const [H,M]=t.split(':').map(Number);const d=new Date();d.setHours(H,M,0,0);if(d.getTime()<Date.now()-60000){toast('這個時間已經過了');return}
+  const dv=$('addPDate').value||today();
+  const [H,M]=t.split(':').map(Number);const d=new Date(dv+'T00:00');d.setHours(H,M,0,0);if(d.getTime()<Date.now()-60000){toast('這個時間已經過了');return}
   S.pickAbs=d.getTime();S.pick=-2;$('atForm').hidden=true;renderCart()});
 $('sumbar').addEventListener('click',()=>{$('cart').classList.toggle('open');renderCart()});
 { // 手機：在上面菜單滑動時，自動收起下面的本單
@@ -497,7 +524,7 @@ $('clear').addEventListener('click',()=>{const was=S.edit;
   clrArm=false;clearTimeout(clrT);$('clear').classList.remove('arm');resetCart();if(was)setView('queue')});
 let delArm=false,delT;
 $('delOrder').addEventListener('click',async()=>{
-  const o=S.edit&&S.orders.find(x=>x.id===S.edit);if(!o)return;
+  const o=S.edit&&findO(S.edit);if(!o)return;
   if(!delArm){delArm=true;$('delOrder').classList.add('arm');$('delOrder').textContent='確定刪除？';clearTimeout(delT);
     delT=setTimeout(()=>{delArm=false;$('delOrder').classList.remove('arm');$('delOrder').textContent='刪除這單'},3000);return}
   delArm=false;clearTimeout(delT);
@@ -507,7 +534,7 @@ function padCart(){const m=$('main');m.style.paddingBottom=(innerWidth<760&&m.cl
 addEventListener('resize',padCart);
 function resetCart(){if(S.reloadLater){location.reload();return}$('atForm').hidden=true;S.cart=[];S.sel=-1;S.pick=0;S.pickAbs=0;S.edit=null;$('tag').value='';$('note').value='';$('cart').classList.remove('open');renderCart()}
 function startEdit(id){
-  const o=S.orders.find(x=>x.id===id);if(!o)return;
+  const o=findO(id);if(!o)return;
   S.edit=id;S.cart=o.it.map(i=>({...i,s:[...(i.s||[])],id:BYNAME[i.n]?.id||''}));S.sel=-1;S.pick=-1;S.pickAbs=0;
   $('tag').value=o.tag||'';$('note').value=o.note||'';
   setView('order');$('cart').classList.add('open');renderCart();toast(`正在改 #${o.no} 的單`);
@@ -520,13 +547,18 @@ $('send').addEventListener('click',async()=>{
   const base={it,tag:$('tag').value.trim().slice(0,20),note:$('note').value.trim().slice(0,60)};
   try{
     if(S.edit){
-      const o=S.orders.find(x=>x.id===S.edit);if(!o){toast('找不到這張單');resetCart();return}
+      const o=findO(S.edit);if(!o){toast('找不到這張單');resetCart();return}
       const p={...base,st:'todo',ed:now};if(S.pick===-2)p.pk=S.pickAbs;else if(S.pick>=0)p.pk=S.pick?now+S.pick*60000:0;
-      await patchOrder(o.id,p);toast(`#${o.no} 改好了`);for(const k of ['S','L','W'])S.said.delete(o.id+k);const o2=S.orders.find(x=>x.id===o.id);if(o2)speak(`${spWho(o2)}改單了：${spItems(o2)}`);
+      const nd=p.pk!=null?(p.pk?ds(new Date(p.pk)):S.day):o.day;if(nd!==o.day){p.day=nd;p.no=await nextNo(nd)}
+      await patchOrder(o.id,p);for(const k of ['S','L','W'])S.said.delete(o.id+k);const o2=findO(o.id);
+      toast(o2&&o2.day!==S.day?`已改成預約 ${md(o2.pk)} ${hm(o2.pk)}`:`#${o2?o2.no:o.no} 改好了`);
+      if(o2&&o2.day===S.day)speak(`${spWho(o2)}改單了：${spItems(o2)}`);
     }else{
-      const no=S.orders.reduce((m,o)=>Math.max(m,o.no||0),0)+1;
-      await saveOrder({...base,id:'o'+uid(),no,day:S.day,at:now,pk:S.pick===-2?S.pickAbs:(S.pick>0?now+S.pick*60000:0),st:'todo'});
-      toast(`#${no} 已記下`);const no2=S.orders.find(x=>x.no===no);if(no2){speak(`新訂單，${spWho(no2)}：${spItems(no2)}${no2.pk?'，'+hm(no2.pk).replace(':','點')+'分來拿':'，現場等'}`)}
+      const pk=S.pick===-2?S.pickAbs:(S.pick>0?now+S.pick*60000:0);const day=pk?ds(new Date(pk)):S.day;
+      const no=await nextNo(day);const id='o'+uid();
+      await saveOrder({...base,id,no,day,at:now,pk,st:'todo'});const o2=findO(id);
+      if(day===S.day){toast(`#${no} 已記下`);if(o2)speak(`新訂單，${spWho(o2)}：${spItems(o2)}${pk?'，'+hm(pk).replace(':','點')+'分來拿':'，現場等'}`)}
+      else{toast(`已預約 ${md(pk)} ${hm(pk)}`);if(o2)speak(`已記下預約，${md(pk).replace(/（.）/,'')}，${hm(pk).replace(':','點')}分`)}
     }
     resetCart();
   }catch(e){toast('沒存到，請再按一次');btn.disabled=false}
@@ -544,7 +576,7 @@ function renderCart(){
   const qn=S.cart.reduce((a,l)=>a+l.q,0),tot=S.cart.reduce((a,l)=>a+unitP(l)*l.q,0);
   $('sumtxt').textContent=qn?`共 ${qn} 份`:'還沒點';$('sum').textContent=qn?'$'+tot:'';
   $('send').disabled=!S.cart.length;
-  const eo=S.edit&&S.orders.find(x=>x.id===S.edit);
+  const eo=S.edit&&findO(S.edit);
   $('send').textContent=eo?`更新 #${eo.no}`:'送出';$('clear').textContent=eo?'不改了':'清空';
   if(!eo){delArm=false;$('delOrder').classList.remove('arm');$('delOrder').textContent='刪除這單'}
   $('editBar').hidden=!eo;if(eo)$('editTxt').textContent=`正在修改 #${eo.no} ${eo.tag||''} 的單`;
@@ -581,7 +613,16 @@ function render(){
   $('qbadge').textContent=(todo.length+ready.length)||'';
   $('segTodo').textContent=todo.length||'';$('segReady').textContent=ready.length||'';
   for(const b of $('qseg').children)b.setAttribute('aria-pressed',b.dataset.q===S.qtab);
-  $('qTodo').hidden=S.qtab!=='todo';$('qReady').hidden=S.qtab!=='ready';$('qAll').hidden=S.qtab!=='all';
+  $('qTodo').hidden=S.qtab!=='todo';$('qReady').hidden=S.qtab!=='ready';$('qAll').hidden=S.qtab!=='all';$('qFut').hidden=S.qtab!=='future';
+  const fut=[...S.future].sort((a,b)=>(a.pk||a.at)-(b.pk||b.at));$('segFut').textContent=fut.length||'';
+  const byD={};for(const o of fut)(byD[o.day]=byD[o.day]||[]).push(o);
+  $('futList').innerHTML=fut.length?Object.entries(byD).map(([d,l])=>`<div class="dayh">${md(new Date(d+'T00:00').getTime())}<small>${relDay(d)}${l.length} 單・${money(l.reduce((a,o)=>a+sumOf(o),0))}</small></div>`+l.map(o=>`<article class="fcard">
+      <div class="tkh"><span class="no" style="font-size:22px">#${esc(o.no)}</span>${o.tag?`<span class="who" style="font-size:19px">${esc(o.tag)}</span>`:''}<span class="when">${o.pk?hm(o.pk)+' 來拿':''}</span></div>
+      <div class="its2">${grp(o.it).map(i=>esc(i.n)+(i.s&&i.s.length?'('+i.s.map(esc).join('、')+')':'')+' ×'+esc(i.q)).join('、')}　<b>$${sumOf(o)}</b></div>
+      ${o.note?`<div class="note">${esc(o.note)}</div>`:''}
+      <div class="row"><button class="btn sm line" data-edit="${esc(o.id)}">改單／刪除</button></div></article>`).join('')).join(''):'<div class="empty">沒有預約的單<br><small>點餐時按「幾點來拿／預約」，選明天、後天或其他日期</small></div>';
+  const tm=new Date();tm.setDate(tm.getDate()+1);const tmn=fut.filter(o=>o.day===ds(tm)).length;
+  $('tomo').hidden=!tmn;$('tomo').textContent=`明天有 ${tmn} 張預約，點這裡看`;
   const {m,rest}=matTotals(todo);const parts=[...Object.entries(m).map(([k,v])=>`<span>${esc(k)} <b>${fz(v)}</b></span>`),...Object.entries(rest).map(([k,v])=>`<span>${esc(k)} <b>${v}</b></span>`)];
   $('prep').innerHTML=todo.length?`<p class="lbl">這些單總共要準備</p><div class="pl">${parts.join('')}</div>`:'';$('prep').hidden=!todo.length;
   const st={todo:['要做',''],ready:['等拿','grn'],done:['完成','grn'],cancel:['取消','red']};
@@ -596,7 +637,7 @@ $('vQueue').addEventListener('click',async e=>{
   const d=e.target.closest('button')?.dataset||{};
   if(d.q){S.qtab=d.q;render();scrollTo(0,0);return}
   try{
-    if(d.back){const was=S.orders.find(x=>x.id===d.back)?.st;await patchOrder(d.back,{st:'todo'});toast(was==='cancel'?'已恢復，回到要做':'已退回要做');return}
+    if(d.back){const was=findO(d.back)?.st;await patchOrder(d.back,{st:'todo'});toast(was==='cancel'?'已恢復，回到要做':'已退回要做');return}
     if(d.done){await patchOrder(d.done,{st:'ready',rd:Date.now()});toast('做好了，等客人來拿')}
     else if(d.edit)startEdit(d.edit);
     else if(d.pick){await patchOrder(d.pick,{st:'done'});toast('完成')}
@@ -625,7 +666,7 @@ async function runReport(){
   const days=Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5)+1;
   const rev=ok.reduce((s,o)=>s+sumOf(o),0);
   const items={},byDay={},byHour={},opts={};let cost=0;const noCost=new Set();
-  for(const o of ok){byDay[o.day]=(byDay[o.day]||0)+sumOf(o);const h=new Date(o.at).getHours();byHour[h]=(byHour[h]||0)+1;
+  for(const o of ok){byDay[o.day]=(byDay[o.day]||0)+sumOf(o);const h=new Date(o.pk||o.at).getHours();byHour[h]=(byHour[h]||0)+1;
     for(const i of o.it){const c=costOf(i);if(!c)noCost.add(i.n);const r=items[i.n]||(items[i.n]={q:0,r:0,c:0});r.q+=num(i.q);r.r+=unitP(i)*num(i.q);for(const s of i.s||[])opts[s]=(opts[s]||0)+num(i.q);r.c+=c*num(i.q);cost+=c*num(i.q)}}
   const fixedM=S.menu.fixed.reduce((s,f)=>s+num(f.m),0),fixed=Math.round(fixedM*days/30),gp=rev-cost,net=gp-fixed;
   const showBk=S.range==='today'&&new Date().getHours()>=19&&(!S.lastBk||ds(new Date(S.lastBk))!==today());
